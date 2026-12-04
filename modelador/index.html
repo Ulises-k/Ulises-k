@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Modelador 3D Mauli</title>
 <meta name="theme-color" content="#17363a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -182,6 +186,7 @@ grid-template-areas:"top top top" "tools opt panel" "tools view panel" "st st st
  <button class="ib" data-a="undo" title="Deshacer (Ctrl+Z)" aria-label="Deshacer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>
  <button class="ib" data-a="redo" title="Rehacer (Ctrl+Y)" aria-label="Rehacer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg></button>
  <select id="unit" aria-label="Unidades"><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option></select>
+ <button class="ib" id="fsbtn" data-a="fs" title="Pantalla completa" aria-label="Pantalla completa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path id="fsico" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
  <button class="ib" id="panbtn" data-a="panel" aria-label="Panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 14h18"/></svg></button>
 </header>
 <nav id="tools" aria-label="Herramientas"></nav>
@@ -806,6 +811,7 @@ function act(a,el){closeMenus();hideCtx();
  case 'hide':if(!objs.length)return;checkpoint();objs.forEach(o=>o.hid=true);sel.ids.clear();afterChange();break;
  case 'showall':checkpoint();M.objs.forEach(o=>o.hid=false);M.tags.forEach(t=>t.vis=true);afterChange();break;
  case 'zext':zext();break;
+ case 'fs':toggleFs();break;
  case 'rotl90':rotSel(90);break;case 'rotr90':rotSel(-90);break;case 'rotl15':rotSel(15);break;case 'rotr15':rotSel(-15);break;
  case 'zsel':fitBox(bboxOf(objs.length?objs:M.objs.filter(visible)));break;
  case 'proj':C.ortho=!C.ortho;updCam();break;
@@ -994,6 +1000,14 @@ $('#pbody').addEventListener('input',e=>{const k=e.target.dataset.k;if(k==='sect
 
 $('#unit').addEventListener('change',e=>{M.unit=e.target.value;save();buildDims();renderPanel();renderOpt();setVCB(tool.vl,'')});
 $('#pname').addEventListener('change',e=>{M.name=e.target.value.trim()||'Proyecto sin título';save()});
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+function toggleFs(){const d=document,el=d.documentElement;
+ if(fsEl()){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return}
+ const req=el.requestFullscreen||el.webkitRequestFullscreen;
+ if(!req){toast('En iPhone: Compartir › Agregar a inicio para usarla en pantalla completa');return}
+ try{const r=req.call(el,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>toast('El navegador no permitió pantalla completa aquí. Ábrela en la versión web.'))}catch(_){toast('El navegador no permitió pantalla completa aquí.')}}
+function fsSync(){const on=!!fsEl();$('#fsico').setAttribute('d',on?'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5':'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5');$('#fsbtn').title=on?'Salir de pantalla completa':'Pantalla completa';setTimeout(resize,60)}
+document.addEventListener('fullscreenchange',fsSync);document.addEventListener('webkitfullscreenchange',fsSync);
 function syncTop(){$('#unit').value=M.unit;$('#pname').value=M.name}
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1800)}
 function save(){try{localStorage.setItem('mauli3d',JSON.stringify(M))}catch(_){}}
