@@ -145,6 +145,18 @@ grid-template-areas:"top top top" "tools opt panel" "tools view panel" "st st st
  #views{max-width:calc(100% - 20px)}
 }
 @media (max-width:520px){#pname{display:none}.hide-s{display:none}#hint{font-size:12px}}
+@media (orientation:landscape) and (max-height:520px){
+ #app{grid-template-columns:46px minmax(0,1fr);grid-template-rows:40px 36px minmax(0,1fr) 30px;grid-template-areas:"top top" "tools opt" "tools view" "st st"}
+ #top{padding:0 6px;gap:2px}.tb{min-height:32px;padding:5px 8px}.ib{width:36px;height:32px}.brand b{display:none}.brand{margin-right:2px}
+ #pname{display:block;width:140px;padding:3px 6px}.hide-s{display:block}
+ #tools{padding:3px 0}#tools button{width:40px;height:38px}#tools svg{width:20px;height:20px}#tools hr{margin:2px 0}
+ #opt{gap:8px;padding:0 8px}#opt .seg button{min-height:28px;padding:3px 8px}#opt input{padding:2px 6px}
+ #st{font-size:12px;gap:8px}#vcb{padding:2px 6px;width:130px}
+ #views{top:6px;right:6px;gap:3px}#views button{padding:3px 8px;min-height:28px;font-size:12px}
+ #panel{position:fixed;left:auto;right:0;top:40px;bottom:30px;height:auto;width:min(330px,46vw);z-index:40;border-top:0;border-left:2px solid var(--gold);transform:translateX(105%);transition:transform .2s;box-shadow:-10px 0 30px #0003}
+ #panel.open{transform:none}#panbtn{display:inline-grid}
+ #toast{bottom:40px}
+}
 </style>
 </head>
 <body>
@@ -1001,11 +1013,13 @@ $('#pbody').addEventListener('input',e=>{const k=e.target.dataset.k;if(k==='sect
 $('#unit').addEventListener('change',e=>{M.unit=e.target.value;save();buildDims();renderPanel();renderOpt();setVCB(tool.vl,'')});
 $('#pname').addEventListener('change',e=>{M.name=e.target.value.trim()||'Proyecto sin título';save()});
 const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const touchDev=matchMedia('(pointer:coarse)').matches;
+function lockLand(){const o=screen.orientation;if(touchDev&&o&&o.lock)o.lock('landscape').catch(()=>{if(innerHeight>innerWidth)toast('Gira el celular a horizontal')});else if(touchDev&&innerHeight>innerWidth)toast('Gira el celular a horizontal')}
 function toggleFs(){const d=document,el=d.documentElement;
- if(fsEl()){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return}
+ if(fsEl()){try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(_){}(d.exitFullscreen||d.webkitExitFullscreen).call(d);return}
  const req=el.requestFullscreen||el.webkitRequestFullscreen;
- if(!req){toast('En iPhone: Compartir › Agregar a inicio para usarla en pantalla completa');return}
- try{const r=req.call(el,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>toast('El navegador no permitió pantalla completa aquí. Ábrela en la versión web.'))}catch(_){toast('El navegador no permitió pantalla completa aquí.')}}
+ if(!req){toast('En iPhone: gira el celular y usa Compartir › Agregar a inicio');return}
+ try{const r=req.call(el,{navigationUI:'hide'});if(r&&r.then)r.then(lockLand,()=>{toast('Aquí no se permite pantalla completa. Gira el celular a horizontal.')});else setTimeout(lockLand,200)}catch(_){toast('Aquí no se permite pantalla completa. Gira el celular a horizontal.')}}
 function fsSync(){const on=!!fsEl();$('#fsico').setAttribute('d',on?'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5':'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5');$('#fsbtn').title=on?'Salir de pantalla completa':'Pantalla completa';setTimeout(resize,60)}
 document.addEventListener('fullscreenchange',fsSync);document.addEventListener('webkitfullscreenchange',fsSync);
 function syncTop(){$('#unit').value=M.unit;$('#pname').value=M.name}
@@ -1018,7 +1032,8 @@ function sample(){M=blank();const g=makeBlock('cab',{w:1.2,d:.55,h:.9,n:2,e:.018
 try{const d=JSON.parse(localStorage.getItem('mauli3d')||'null');if(d&&Array.isArray(d.objs)){M=Object.assign(blank(),d)}}catch(_){}
 if(!M){sample();save()}
 syncTop();setTool('select');axes.visible=S.axes;grid.visible=S.grid;rebuildAll();resize();zext();updSun();
-if(innerWidth>860)$('#panel').classList.add('open');
+if(innerWidth>860&&innerHeight>520)$('#panel').classList.add('open');
+addEventListener('orientationchange',()=>setTimeout(()=>{resize();updLabels()},250));
 }
 </script>
 </body>
