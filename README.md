@@ -39,3 +39,16 @@ App web para crear cotizaciones y generarlas en PDF. Funciona sin internet y sin
 ## Versión web instalable
 - https://ulises-k.github.io/Ulises-k/
 - Android (Chrome): botón **Instalar app**. iPhone (Safari): Compartir → **Agregar a pantalla de inicio**.
+
+## Modelador 3D (`modelador/`)
+App de modelado 3D en el navegador, estilo "empujar y tirar". Abre `modelador/index.html`.
+- Web: https://ulises-k.github.io/Ulises-k/modelador/ (cuando el cambio esté en la rama publicada)
+- Dibujo: línea, rectángulo (con esquinas redondeadas), círculo, polígono, sobre el suelo o sobre cualquier cara.
+- Volumen: empujar/tirar (huecos al empujar hacia adentro), equidistancia para marcos.
+- Edición: mover/copiar con matriz (`5x`, `/5`), rotar, escalar, medidas exactas en el panel Info.
+- Medidas exactas: escribe el valor y Enter (ej. `120;60`). Unidades mm / cm / m.
+- Medir, cotas, materiales, etiquetas con visibilidad, lista de objetos, unir/separar, deshacer.
+- Bloques paramétricos: caja, cilindro, pirámide, librero, gabinete con puertas, mesa, escalera, muro.
+- Vistas (iso, planta, frente, lado), perspectiva/paralela, rayos X, alambre, sombras con hora del sol, plano de sección.
+- Exporta: proyecto `.json`, OBJ, STL (mm) y PNG con cotas y cajetín. Importa OBJ.
+- `modelador/three.min.js`: three.js r128 (MIT, ver `three.LICENSE`). Funciona sin internet.
