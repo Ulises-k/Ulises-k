@@ -65,7 +65,7 @@ grid-template-areas:"top top top" "tools opt panel" "tools view panel" "st st st
 .dl{position:absolute;left:0;top:0;padding:1px 6px;border-radius:4px;background:#fffffff0;color:#123f73;border:1px solid #9fb6d6;font:600 12.5px Manrope,sans-serif;white-space:nowrap;pointer-events:auto;cursor:default}
 .tx{position:absolute;left:0;top:0;padding:4px 9px;border-radius:6px;background:#17363a;color:#fff;font:600 14px Manrope,sans-serif;white-space:pre;pointer-events:auto;cursor:pointer;box-shadow:0 3px 10px #0003}
 .tx::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:#17363a}
-.ll{position:absolute;left:0;top:0;padding:0 4px;border-radius:3px;background:#ffffffd9;color:#7a3d06;font:700 12px Manrope,sans-serif;white-space:nowrap;pointer-events:none}
+.ll{position:absolute;left:0;top:0;padding:1px 5px;border-radius:3px;background:#ffffffe6;color:#7a3d06;font:700 12px Manrope,sans-serif;white-space:nowrap;pointer-events:auto;cursor:pointer}
 #mbox input[type=text]{display:block;width:100%;margin-top:4px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--pan);color:var(--ink);font-size:16px}
 #dot{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #0006;pointer-events:none;display:none}
 #tip{position:absolute;pointer-events:none;background:#17363aee;color:#fff;font:600 12.5px Manrope,sans-serif;padding:3px 8px;border-radius:5px;white-space:nowrap;display:none}
@@ -304,6 +304,7 @@ function offsetPoly(P,d){/* P: Vector2 CCW; d>0 hacia adentro */
 }
 function compact(o){const used=new Set();o.f.forEach(f=>loopsOf(f).forEach(L=>L.forEach(i=>used.add(i))));(o.l||[]).forEach(([a,b])=>{used.add(a);used.add(b)});
  const map=new Map(),nv=[];[...used].sort((a,b)=>a-b).forEach(i=>{map.set(i,nv.length);nv.push(o.v[i])});
+ if(o.lt){const lt={};for(const k in o.lt){const[a,b]=k.split('_').map(Number);if(map.has(a)&&map.has(b))lt[ek(map.get(a),map.get(b))]=o.lt[k]}o.lt=lt}
  o.v=nv;o.f.forEach(f=>{f.o=f.o.map(i=>map.get(i));f.h=(f.h||[]).map(h=>h.map(i=>map.get(i)))});o.l=(o.l||[]).map(([a,b])=>[map.get(a),map.get(b)])}
 const prune=()=>{M.objs=M.objs.filter(o=>o.f.length||(o.l&&o.l.length))};
 function xform(o,fn,only){for(let i=0;i<o.v.length;i++){if(only&&!only.has(i))continue;const p=fn(vp(o,i));o.v[i]=[p.x,p.y,p.z]}}
@@ -400,17 +401,20 @@ function buildDims(){clearG(dimG);const lab=$('#labels');lab.innerHTML='';
   const dir=b2.clone().sub(a2).normalize();const sl=dir.clone().add(on).normalize().multiplyScalar(tk*.6);
   const pts=[A,a2.clone().addScaledVector(on,tk*.5),B,b2.clone().addScaledVector(on,tk*.5),a2,b2,a2.clone().sub(sl),a2.clone().add(sl),b2.clone().sub(sl),b2.clone().add(sl)];
   dimG.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:'#1b4f8a'})));
-  const el=document.createElement('div');el.className='dl';el.textContent=fmt(L);el.dataset.i=i;el._p=a2.clone().add(b2).multiplyScalar(.5);lab.appendChild(el)});
+  const el=document.createElement('div');el.className='dl';el.textContent=d.t?d.t.split('<>').join(fmt(L)):fmt(L);el.dataset.i=i;el._p=a2.clone().add(b2).multiplyScalar(.5);lab.appendChild(el)});
  (M.texts||[]).forEach((t,i)=>{const el=document.createElement('div');el.className='tx';el.textContent=t.t;el.dataset.i=i;el._p=new V3(...t.p);lab.appendChild(el)});
- if(S.lineLen){let n=0;const addL=(o,a,b)=>{if(n++>400)return;const A=vp(o,a),B=vp(o,b);const el=document.createElement('div');el.className='ll';el.textContent=fmt(A.distanceTo(B));el._p=A.add(B).multiplyScalar(.5);lab.appendChild(el)};
+ if(S.lineLen){let n=0;const addL=(o,a,b)=>{if(n++>400)return;const A=vp(o,a),B=vp(o,b);const el=document.createElement('div');el.className='ll';const L=fmt(A.distanceTo(B)),k=ek(a,b),t=o.lt&&o.lt[k];el.textContent=t?t.split('<>').join(L):L;el.dataset.o=o.id;el.dataset.k=k;el._p=A.add(B).multiplyScalar(.5);lab.appendChild(el)};
   for(const o of M.objs){if(!visible(o))continue;(o.l||[]).forEach(([a,b])=>addL(o,a,b));
    if(o.f.length&&o.f.length<=4){const n0=nrm(o,o.f[0].o),O=vp(o,o.f[0].o[0]);if(o.v.every(v=>Math.abs(new V3(v[0],v[1],v[2]).sub(O).dot(n0))<1e-5))o.f.forEach(f=>f.o.forEach((a,i)=>addL(o,a,f.o[(i+1)%f.o.length])))}}}
  updLabels()}
 function updLabels(){for(const el of $('#labels').children){const s=toScr(el._p);if(s.behind){el.style.display='none';continue}el.style.display='';el.style.transform=`translate(${s.x}px,${s.y}px) translate(-50%,${el.className==='tx'?'calc(-100% - 7px)':'-50%'})`}}
 $('#labels').addEventListener('pointerdown',e=>{const tx=e.target.closest('.tx');if(tx){e.stopPropagation();e.preventDefault();const i=+tx.dataset.i;
   if(tool===tools.erase){checkpoint();M.texts.splice(i,1);afterChange();toast('Texto borrado')}else textDialog(i);return}
+ const ll=e.target.closest('.ll');if(ll){e.stopPropagation();e.preventDefault();const o=byId(ll.dataset.o),k=ll.dataset.k;if(!o)return;
+  if(tool===tools.erase){if((o.l||[]).some(([a,b])=>ek(a,b)===k)){checkpoint();o.l=o.l.filter(([a,b])=>ek(a,b)!==k);if(o.lt)delete o.lt[k];compact(o);afterChange();toast('Línea borrada')}return}
+  const[a,b]=k.split('_').map(Number);dimDialog(-1,{id:o.id,k,L:fmt(vp(o,a).distanceTo(vp(o,b))),t:o.lt&&o.lt[k]});return}
  const el=e.target.closest('.dl');if(!el)return;e.stopPropagation();
- if(tool===tools.erase){checkpoint();M.dims.splice(+el.dataset.i,1);afterChange();toast('Cota borrada')}else toast('Usa Borrar (E) y toca la cota para quitarla')});
+ if(tool===tools.erase){checkpoint();M.dims.splice(+el.dataset.i,1);afterChange();toast('Cota borrada')}else{e.preventDefault();dimDialog(+el.dataset.i)}});
 
 /* sección */
 function updSection(){clearG(secG);const had=clips.length;clips.length=0;const sc=S.sec;
@@ -701,7 +705,14 @@ let txCb=null;
 function textDialog(i,p){const ed=i>=0;const cur=ed?M.texts[i].t:'';
  modal(ed?'Editar texto':'Nuevo texto',`<form id="txf"><label>Texto<input type="text" id="txi" maxlength="200" autocomplete="off" value="${esc(cur)}" placeholder="Ej: Sala 4.20 x 3.50"></label><div class="row"><button class="bt pri" type="submit">Aceptar</button>${ed?'<button class="bt" type="button" data-m="txdel">Borrar</button>':''}<button class="bt" type="button" data-m="close">Cancelar</button></div></form>`);
  txCb={i,p};setTimeout(()=>{const x=$('#txi');x.focus();x.select()},30)}
-$('#modal').addEventListener('submit',e=>{e.preventDefault();if(!txCb)return;const v=$('#txi').value.trim();const{i,p}=txCb;txCb=null;closeModal();
+let dmCb=null;
+function dimDialog(i,ln){const d=ln?{t:ln.t}:M.dims[i];if(!d)return;const L=ln?ln.L:fmt(new V3(...d.a).distanceTo(new V3(...d.b)));
+ modal('Editar cota',`<form id="dmf"><p>Medida real: <b>${esc(L)}</b>. Deja vacío para mostrar la medida real. Usa &lt;&gt; para incluirla, ej: <b>&lt;&gt; aprox</b>.</p><label>Texto de la cota<input type="text" id="dmi" maxlength="120" autocomplete="off" value="${esc(d.t||L)}"></label><div class="row"><button class="bt pri" type="submit">Aceptar</button><button class="bt" type="button" data-m="dmreal">Medida real</button>${ln?'':'<button class="bt" type="button" data-m="dmdel">Borrar cota</button>'}<button class="bt" type="button" data-m="close">Cancelar</button></div></form>`);
+ dmCb={i,L,ln};setTimeout(()=>{const x=$('#dmi');x.focus();x.select()},30)}
+function dimSet(v){const{i,L,ln}=dmCb;dmCb=null;closeModal();
+ if(ln){const o=byId(ln.id);if(!o)return;const t=v===L?'':v;if(((o.lt||{})[ln.k]||'')===t)return;checkpoint();o.lt=o.lt||{};if(t)o.lt[ln.k]=t;else delete o.lt[ln.k];afterChange();return}
+ const d=M.dims[i];if(!d)return;const t=v===L?'':v;if((d.t||'')===t)return;checkpoint();if(t)d.t=t;else delete d.t;afterChange()}
+$('#modal').addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='dmf'){if(dmCb)dimSet($('#dmi').value.trim());return}if(!txCb)return;const v=$('#txi').value.trim();const{i,p}=txCb;txCb=null;closeModal();
  M.texts=M.texts||[];if(i>=0){if(!v){checkpoint();M.texts.splice(i,1);afterChange();return}if(v!==M.texts[i].t){checkpoint();M.texts[i].t=v;afterChange()}return}
  if(v){checkpoint();M.texts.push({p:p.toArray(),t:v});afterChange()}});
 tools.orbit=navTool('Orbitar','Arrastra para girar la vista · Rueda: zoom · Botón central también orbita',(dx,dy)=>orbit(dx,dy));
@@ -826,6 +837,8 @@ const closeModal=()=>{$('#modal').hidden=true;const u=$('#mbox').dataset.url;if(
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')return closeModal();const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;
  if(m==='close')closeModal();
  if(m==='dl')doDownload();
+ if(m==='dmreal'&&dmCb)dimSet('');
+ if(m==='dmdel'&&dmCb){const i=dmCb.i;dmCb=null;closeModal();checkpoint();M.dims.splice(i,1);afterChange();toast('Cota borrada')}
  if(m==='txdel'&&txCb){const i=txCb.i;txCb=null;closeModal();checkpoint();M.texts.splice(i,1);afterChange()}
  if(m==='copy'){const ta=$('#mbox textarea');navigator.clipboard.writeText(ta.value).then(()=>toast('Copiado'),()=>{ta.select();toast('Selecciona y copia el texto')})}
  if(m==='newok'){checkpoint();const u=M.unit;M=blank();M.unit=u;clearSel();resetMats();afterChange();syncTop();zext();closeModal()}});
