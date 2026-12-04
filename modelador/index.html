@@ -52,6 +52,7 @@ grid-template-areas:"top top top" "tools opt panel" "tools view panel" "st st st
 #tools hr{flex:none;width:28px;border:0;border-top:1px solid #3a666b;margin:4px 0}
 #opt{grid-area:opt;display:flex;align-items:center;gap:10px;padding:0 12px;background:var(--pan);border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap;scrollbar-width:none}
 #opt b{font-weight:700}
+#opt>*{flex:none}#opt .seg button{white-space:nowrap}
 #opt .seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
 #opt .seg button{border:0;background:var(--pan2);padding:4px 10px;min-height:30px}
 #opt .seg button.on{background:var(--ch);color:#fff}
@@ -506,8 +507,8 @@ const tools={};
 tools.select={name:'Seleccionar',hint:'Clic: objeto · Doble clic: cara · Mayús/Ctrl: sumar · Arrastra en vacío: ventana (der.→izq. cruza)',vl:'Medidas',
  down(e,s,x,y){this.s={x,y,hit:s&&s.hit,add:e.shiftKey||e.ctrlKey||e.metaKey,touch:e.pointerType==='touch'};this.drag=false},
  drag(e,x,y,dx,dy){const s=this.s;if(!s)return;if(Math.hypot(x-s.x,y-s.y)<6&&!this.drag)return;
-  if(s.touch&&!s.hit){this.drag='orbit';orbit(dx,dy);return}
-  if(s.hit&&s.touch)return;this.drag='box';const b=$('#box');b.style.display='block';b.className=x<s.x?'cross':'';
+  if(s.touch){this.drag='orbit';orbit(dx,dy);return}
+  this.drag='box';const b=$('#box');b.style.display='block';b.className=x<s.x?'cross':'';
   b.style.left=Math.min(x,s.x)+'px';b.style.top=Math.min(y,s.y)+'px';b.style.width=Math.abs(x-s.x)+'px';b.style.height=Math.abs(y-s.y)+'px'},
  up(e,x,y){const s=this.s;this.s=null;$('#box').style.display='none';if(!s)return;
   if(this.drag==='box'){const cross=x<s.x,x0=Math.min(x,s.x),x1=Math.max(x,s.x),y0=Math.min(y,s.y),y1=Math.max(y,s.y);if(!s.add)sel.ids.clear();sel.face=null;
@@ -717,20 +718,29 @@ const ptr=new Map();let nav=null,down=null,gest=null,lastMove=null,ctxDown=null;
 const rel=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 function snapFor(x,y){const o=tool.snapOpt?tool.snapOpt():{};return snapAt(x,y,o)}
 cv.addEventListener('pointerdown',e=>{cv.focus({preventScroll:true});hideCtx();closeMenus();const[x,y]=rel(e);ptr.set(e.pointerId,{x,y});try{cv.setPointerCapture(e.pointerId)}catch(_){}
- if(ptr.size===2){if(down&&down.started&&performance.now()-down.t<450&&tool.cancel)tool.cancel();if(tool.s)tool.s=null;down=null;const[a,b]=[...ptr.values()];gest={d:Math.hypot(a.x-b.x,a.y-b.y),cx:(a.x+b.x)/2,cy:(a.y+b.y)/2};return}
+ if(ptr.size===2){if(down&&down.started&&performance.now()-down.t<450&&tool.cancel)tool.cancel();if(tool.s){if(tool.s.hit&&!sel.ids.has(tool.s.hit.id))selectOnly(tool.s.hit.id);tool.s=null}down=null;const[a,b]=[...ptr.values()];gest={d:Math.hypot(a.x-b.x,a.y-b.y),cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,ang:Math.atan2(b.y-a.y,b.x-a.x),tw:0};return}
  if(ptr.size>2)return;
  if(e.button===1||e.button===2||(tool.nav&&e.button===0)){nav={b:e.button,x,y,sx:x,sy:y,shift:e.shiftKey};if(e.button===2)ctxDown={x,y};cv.style.cursor='grabbing';e.preventDefault();return}
  if(e.button!==0)return;const s=snapFor(x,y);
  if(tool.down){tool.down(e,s,x,y);down={x,y,t:performance.now()};return}
  const was=!!tool.active;tool.click(s,x,y,e);down={x,y,t:performance.now(),started:!was&&!!tool.active}});
 cv.addEventListener('pointermove',e=>{const[x,y]=rel(e);const p=ptr.get(e.pointerId);const dx=p?x-p.x:0,dy=p?y-p.y:0;if(p){p.x=x;p.y=y}
- if(gest&&ptr.size===2){const[a,b]=[...ptr.values()];const d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;if(d>0&&gest.d>0)zoomAt(cx,cy,gest.d/d);pan(cx-gest.cx,cy-gest.cy);gest={d,cx,cy};return}
+ if(gest&&ptr.size===2){const[a,b]=[...ptr.values()];const d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;const an=Math.atan2(b.y-a.y,b.x-a.x);let da=an-gest.ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;gest.tw+=da;
+  if(selObjs().length&&!tool.active){if(rg||Math.abs(gest.tw)>.1){if(!rg)rgStart();rgApply(-gest.tw)}}else C.th+=da;
+  if(d>0&&gest.d>0)zoomAt(cx,cy,gest.d/d);pan(cx-gest.cx,cy-gest.cy);Object.assign(gest,{d,cx,cy,ang:an});return}
  if(nav){const ddx=x-nav.x,ddy=y-nav.y;nav.x=x;nav.y=y;if(ctxDown&&Math.hypot(x-ctxDown.x,y-ctxDown.y)>4)ctxDown=null;
   if(nav.b===0)tool.nav(ddx,ddy);else if(nav.b===1&&!nav.shift)orbit(ddx,ddy);else pan(ddx,ddy);return}
  if(tool.drag&&tool.s){tool.drag(e,x,y,dx,dy);return}
  lastMove={x,y};if(!moveQ){moveQ=true;requestAnimationFrame(()=>{moveQ=false;if(!lastMove)return;const s=snapFor(lastMove.x,lastMove.y);tool.move&&tool.move(s,lastMove.x,lastMove.y)})}});
 let moveQ=false;
-function endPtr(e){const[x,y]=rel(e);const had=ptr.has(e.pointerId);ptr.delete(e.pointerId);if(ptr.size<2)gest=null;if(!had)return;
+/* girar objetos con dos dedos o botones */
+let rg=null;
+function rgStart(){const it={type:'objs',ids:selObjs().map(o=>o.id)};snapItems(it);const b=bboxOf(it.ids.map(byId));const c=b.getCenter(new V3());c.y=b.min.y;rg={it,c,cp:snap(),a:0}}
+function rgApply(a){let deg=a*180/Math.PI;const sn=Math.round(deg/15)*15;if(Math.abs(deg-sn)<4)deg=sn;rg.a=deg;const q=new T.Quaternion().setFromAxisAngle(AX.y,deg*Math.PI/180),c=rg.c;
+ applyItems(rg.it,p=>p.sub(c).applyQuaternion(q).add(c));$('#vcbl').textContent='Ángulo';vcb.value=deg.toFixed(0)+'°'}
+function rgEnd(){const r=rg;rg=null;if(Math.abs(r.a)>.01){pushUndo(r.cp);afterChange();toast('Girado '+r.a.toFixed(0)+'°')}else rebuildAll();setVCB(tool.vl,'')}
+function rotSel(deg){if(!selObjs().length)return toast('Selecciona un objeto');rgStart();rg.a=0;const q=new T.Quaternion().setFromAxisAngle(AX.y,deg*Math.PI/180),c=rg.c;applyItems(rg.it,p=>p.sub(c).applyQuaternion(q).add(c));rg.a=deg;rgEnd()}
+function endPtr(e){const[x,y]=rel(e);const had=ptr.has(e.pointerId);ptr.delete(e.pointerId);if(ptr.size<2){gest=null;if(rg)rgEnd()}if(!had)return;
  if(nav){const n=nav;nav=null;cv.style.cursor=toolKey==='select'?'default':tool.nav?'grab':'crosshair';if(n.b===2&&ctxDown){ctxDown=null;openCtx(e.clientX,e.clientY,x,y)}return}
  if(tool.up&&tool.s){tool.up(e,x,y);down=null;return}
  if(down&&e.type==='pointerup'&&Math.hypot(x-down.x,y-down.y)>8&&tool.active){const s=snapFor(x,y);tool.move&&tool.move(s,x,y);tool.click(s,x,y,e)}down=null}
@@ -785,6 +795,7 @@ function act(a,el){closeMenus();hideCtx();
  case 'hide':if(!objs.length)return;checkpoint();objs.forEach(o=>o.hid=true);sel.ids.clear();afterChange();break;
  case 'showall':checkpoint();M.objs.forEach(o=>o.hid=false);M.tags.forEach(t=>t.vis=true);afterChange();break;
  case 'zext':zext();break;
+ case 'rotl90':rotSel(90);break;case 'rotr90':rotSel(-90);break;case 'rotl15':rotSel(15);break;case 'rotr15':rotSel(-15);break;
  case 'zsel':fitBox(bboxOf(objs.length?objs:M.objs.filter(visible)));break;
  case 'proj':C.ortho=!C.ortho;updCam();break;
  case 'panel':$('#panel').classList.toggle('open');break;
@@ -804,7 +815,7 @@ const closeMenus=()=>document.querySelectorAll('.menu.open').forEach(m=>m.classL
 
 /* menú contextual */
 function openCtx(cx,cy,x,y){const s=snapAt(x,y);if(s&&s.hit&&!sel.ids.has(s.hit.id)&&!sel.face)selectOnly(s.hit.id);
- const has=sel.ids.size||sel.face;const it=has?[['del','Borrar'],['dup','Duplicar'],['copy','Copiar'],['hide','Ocultar'],['flip','Invertir caras'],['split','Separar en piezas'],['merge','Unir seleccionados'],['zsel','Ver selección']]:[['paste','Pegar'],['selall','Seleccionar todo'],['showall','Mostrar todo'],['zext','Ver todo']];
+ const has=sel.ids.size||sel.face;const it=has?[['rotl90','Girar 90° ↺'],['rotr90','Girar 90° ↻'],['del','Borrar'],['dup','Duplicar'],['copy','Copiar'],['hide','Ocultar'],['flip','Invertir caras'],['split','Separar en piezas'],['merge','Unir seleccionados'],['zsel','Ver selección']]:[['paste','Pegar'],['selall','Seleccionar todo'],['showall','Mostrar todo'],['zext','Ver todo']];
  const c=$('#ctx');c.innerHTML=it.map(([a,n])=>`<button data-a="${a}">${n}</button>`).join('');c.hidden=false;
  c.style.left=Math.min(cx,innerWidth-200)+'px';c.style.top=Math.min(cy,innerHeight-c.offsetHeight-8)+'px'}
 const hideCtx=()=>{$('#ctx').hidden=true};
@@ -902,7 +913,7 @@ function renderOpt(){const t=tool,k=toolKey;let h=`<b>${t.name}</b>`;
  if(k==='stair'){const st=S.st;h+=`<span class="mut">Escalones</span><input id="o-sn" type="number" min="1" max="60" value="${Math.round(st.n)}"><span class="mut">Huella</span><input id="o-sa" value="${fnum(st.a)}"><span class="mut">Contrahuella</span><input id="o-sb" value="${fnum(st.b)}"><span class="mut">Ancho</span><input id="o-sw" value="${fnum(st.w)}"><span class="mut">${M.unit}</span><label class="mut"><input type="checkbox" id="o-sd" ${st.dims?'checked':''}> Cotas</label>`}
  if(k==='push')h+=`<span class="mut">Última: ${fmt(t.last)} · doble clic repite</span>`;
  if(k==='paint'){const m=M.mats.find(x=>x.id===S.mat);h+=`<span class="sw" style="background:${m?esc(m.c):'#f2f0ea'}"></span><span>${m?esc(m.n):'Predeterminado'}</span><button class="bt" data-tab="mat">Cambiar</button>`}
- if(k==='select'&&(sel.ids.size||sel.face))h+=`<span class="mut">${sel.face?'1 cara':sel.ids.size+' objeto(s)'}</span><button class="bt" data-a="del">Borrar</button><button class="bt" data-a="dup">Duplicar</button>`;
+ if(k==='select'&&(sel.ids.size||sel.face))h+=`<span class="mut">${sel.face?'1 cara':sel.ids.size+' objeto(s)'}</span>${sel.ids.size?'<span class="seg"><button data-a="rotl90" title="Girar 90° a la izquierda">↺ 90°</button><button data-a="rotl15">↺ 15°</button><button data-a="rotr15">↻ 15°</button><button data-a="rotr90" title="Girar 90° a la derecha">↻ 90°</button></span>':''}<button class="bt" data-a="del">Borrar</button><button class="bt" data-a="dup">Duplicar</button>`;
  $('#opt').innerHTML=h}
 $('#opt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ax!==undefined){tool.lock=b.dataset.ax||null;renderOpt()}
  if(b.dataset.copy!==undefined){tool.copy=b.dataset.copy==='1';renderOpt()}if(b.dataset.ortho!==undefined){S.ortho=b.dataset.ortho==='1';renderOpt()}if(b.dataset.tab){S.tab=b.dataset.tab;$('#panel').classList.add('open');renderPanel()}});
@@ -927,7 +938,7 @@ function renderPanel(){$('#tabs').innerHTML=TABS.map(([k,n])=>`<button data-tab=
   else if(objs.length>1){const b=bboxOf(objs),sz=b.getSize(new V3());P.innerHTML=`<h3>${objs.length} objetos</h3><p class="stat">Conjunto: <b>${fmt(sz.x)} × ${fmt(sz.z)} × ${fmt(sz.y)}</b></p><div class="row"><button class="bt pri" data-a="merge">Unir en un objeto</button><button class="bt" data-a="dup">Duplicar</button><button class="bt" data-a="hide">Ocultar</button><button class="bt" data-a="del">Borrar</button></div>`}
   else{const nf=M.objs.reduce((a,o)=>a+o.f.length,0);P.innerHTML=`<h3>Modelo</h3><p class="stat">Objetos <b>${M.objs.length}</b> · Caras <b>${nf}</b> · Cotas <b>${M.dims.length}</b></p>
    <h4>Cómo se trabaja</h4><p class="stat">1. Dibuja un <b>Rectángulo (R)</b> en el suelo o sobre una cara.<br>2. Dale volumen con <b>Empujar/Tirar (P)</b>.<br>3. Escribe medidas exactas y Enter (ej. <b>120;60</b>).<br>4. Dibuja sobre una cara y empuja hacia adentro para hacer huecos.<br>5. <b>Mover (M)</b> + Ctrl copia; luego escribe <b>4x</b> para una matriz.</p>
-   <h4>Ratón y táctil</h4><p class="stat">Rueda: zoom · Botón central: orbitar · Mayús+central o clic derecho arrastrando: desplazar.<br>Táctil: dos dedos para zoom y desplazar, un dedo en vacío para orbitar.</p>`}}
+   <h4>Ratón y táctil</h4><p class="stat">Rueda: zoom · Botón central: orbitar · Mayús+central o clic derecho arrastrando: desplazar.<br>Táctil: un dedo gira la vista · dos dedos: zoom y desplazar · gira dos dedos sobre un objeto seleccionado para rotarlo.</p>`}}
  if(S.tab==='mat'){const cur=M.mats.find(m=>m.id===S.mat);
   P.innerHTML=`<h3>Materiales</h3><div class="mats"><button data-mat="" class="${S.mat?'':'on'}"><i style="background:#f2f0ea"></i>Predet.</button>${M.mats.map(m=>`<button data-mat="${m.id}" class="${S.mat===m.id?'on':''}"><i style="background:${esc(m.c)};opacity:${m.a??1}"></i>${esc(m.n)}</button>`).join('')}</div>
   ${cur?`<h4>Editar «${esc(cur.n)}»</h4><div class="g2"><label>Nombre<input data-k="mname" value="${esc(cur.n)}"></label><label>Color<input type="color" data-k="mcol" value="${esc(cur.c)}" style="display:block;width:100%;height:34px;margin-top:3px"></label></div><label>Opacidad<input type="range" min="0.1" max="1" step="0.05" data-k="mop" value="${cur.a??1}"></label>`:''}
@@ -978,7 +989,7 @@ function save(){try{localStorage.setItem('mauli3d',JSON.stringify(M))}catch(_){}
 function sample(){M=blank();const g=makeBlock('cab',{w:1.2,d:.55,h:.9,n:2,e:.018},0);g.n='Gabinete de cocina';const s=makeBlock('shelf',{w:.9,d:.35,h:1.8,n:4,e:.018},1.4);s.n='Librero';
  M.dims.push({a:[0,0,.6],b:[1.2,0,.6],o:[0,0,.18]},{a:[1.2,0,.6],b:[1.2,.9,.6],o:[.15,0,0]});M.name='Cocina · ejemplo'}
 try{const d=JSON.parse(localStorage.getItem('mauli3d')||'null');if(d&&Array.isArray(d.objs)){M=Object.assign(blank(),d)}}catch(_){}
-if(!M)sample();
+if(!M){sample();save()}
 syncTop();setTool('select');axes.visible=S.axes;grid.visible=S.grid;rebuildAll();resize();zext();updSun();
 if(innerWidth>860)$('#panel').classList.add('open');
 }
