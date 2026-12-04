@@ -534,19 +534,26 @@ function ngonTool(name,sides){return Object.assign(drawTool(name,'Clic en el cen
  finish(){const{P,r}=ngonPts(this);this.fixR=0;if(r<1e-5)return;checkpoint();addFace(P,this.plane.n,this.plane.host);afterChange();this.cancel()}})}
 tools.circle=ngonTool('Círculo',24);tools.polygon=ngonTool('Polígono',6);
 
-tools.line={name:'Línea',hint:'Clic para cada punto · Cierra en el primer punto para crear una cara · Enter: terminar · Escribe la longitud · Flechas: bloquear eje',vl:'Longitud',pts:[],lock:null,
- cancel(){this.pts=[];this.plane=null;this.active=false;this.lock=null;tclear();setVCB(this.vl,'')},
- click(s){if(!s)return;if(!this.pts.length){this.plane=planeFrom(s);this.pts=[s.p.clone()];this.active=true;return}
+tools.line={name:'Línea',hint:'Clic en cada punto: cada tramo queda guardado · Cierra en el primer punto para crear una cara · Esc o doble clic: terminar · Escribe la longitud · Flechas: eje',vl:'Longitud',pts:[],lock:null,segs:[],
+ cancel(){this.pts=[];this.segs=[];this.oid=null;this.plane=null;this.active=false;this.lock=null;this.cur=null;tclear();setVCB(this.vl,'')},
+ click(s){if(!s)return;if(!this.pts.length){this.plane=planeFrom(s);this.pts=[s.p.clone()];this.segs=[];this.oid=null;this.cur=null;this.active=true;return}
   this.move(s);this.add(this.cur)},
  add(p){if(!p)return;const last=this.pts[this.pts.length-1];if(p.distanceTo(last)<1e-6)return;
-  if(this.pts.length>=3&&p.distanceTo(this.pts[0])<1e-6){checkpoint();const r=addFace(this.pts,this.plane.n,this.plane.host);afterChange();this.cancel();toast(r?'Cara creada':'No se pudo crear la cara');return}
-  this.pts.push(p.clone());this.lock=null},
+  const close=this.pts.length>=3&&p.distanceTo(this.pts[0])<1e-6;checkpoint();
+  /* guarda el tramo de inmediato */
+  let o=this.oid&&byId(this.oid);
+  if(!o){const h=this.plane.host&&byId(this.plane.host.id);o=h||newObj('Líneas');this.oid=o.id}
+  const a=addV(o,last),b=addV(o,p);o.l=o.l||[];o.l.push([a,b]);this.segs.push(ek(a,b));
+  if(close){/* las líneas se convierten en cara */const k=new Set(this.segs);o.l=o.l.filter(([x,y])=>!k.has(ek(x,y)));compact(o);
+   const r=addFace(this.pts,this.plane.n,this.plane.host);afterChange();this.cancel();toast(r?'Cara creada':'No se pudo crear la cara');return}
+  afterChange();this.pts.push(p.clone());this.lock=null;tclear()},
  move(s){if(!this.pts.length){showSnap(s);setHover(null);return}const A=this.pts[this.pts.length-1];
   let r=onPlane(s,this.plane);if(!r)return;if(s&&s.type==='end'&&this.pts.length>2&&s.p.distanceTo(this.pts[0])<1e-6)r={p:this.pts[0].clone(),type:'end'};
   r=axisInf(A,r,this.plane.n,this.lock&&Math.abs(AX[this.lock].dot(this.plane.n))<1e-3?this.lock:null);this.cur=r.p;
-  tclear();tline([...this.pts,r.p]);const L=r.p.distanceTo(A);setVCB(this.vl,fnum(L));showSnap(r,fmt(L))},
+  tclear();tline([A,r.p]);const L=r.p.distanceTo(A);setVCB(this.vl,fnum(L));showSnap(r,fmt(L))},
  snapOpt(){return{pts:this.pts,plane:this.plane}},
- enter(){if(this.pts.length>=2){checkpoint();const o=newObj('Líneas');const ix=this.pts.map(p=>addV(o,p));for(let i=1;i<ix.length;i++)o.l.push([ix[i-1],ix[i]]);afterChange()}this.cancel()},
+ enter(){this.cancel()},
+ dbl(){this.cancel()},
  vcb(t){const L=parseLen(t);if(!(L>0)||!this.pts.length||!this.cur)return;const A=this.pts[this.pts.length-1];const d=this.cur.clone().sub(A);if(d.lengthSq()<1e-12)return;this.cur=A.clone().addScaledVector(d.normalize(),L);this.add(this.cur)},
  lockAxis(k){this.lock=this.lock===k?null:k;toast(this.lock?'Eje '+AXN[k]+' bloqueado':'Eje libre')}};
 
