@@ -741,7 +741,7 @@ function act(a,el){closeMenus();hideCtx();
  case 'panel':$('#panel').classList.toggle('open');break;
  case 'new':modal('Nuevo proyecto','<p>Se borrará el modelo actual de esta pantalla. Puedes deshacer con Ctrl+Z.</p><div class="row"><button class="bt pri" data-m="newok">Empezar en blanco</button><button class="bt" data-m="close">Cancelar</button></div>');break;
  case 'open':$('#fopen').click();break;
- case 'save':exportText((M.name||'proyecto')+'.json',JSON.stringify(M),'application/json','Proyecto guardado en este navegador. Descárgalo para pasarlo a otro equipo.');break;
+ case 'save':exportText((M.name||'proyecto').replace(/[\\/:*?"<>|]/g,'-')+'.json',JSON.stringify(M),'application/json','Proyecto guardado en este navegador. Descárgalo para pasarlo a otro equipo.');break;
  case 'impobj':$('#fobj').click();break;
  case 'expobj':exportOBJ();break;
  case 'expstl':exportSTL();break;
@@ -762,14 +762,21 @@ const hideCtx=()=>{$('#ctx').hidden=true};
 
 /* ---------------- archivos ---------------- */
 function modal(title,html){$('#mbox').innerHTML=`<h3>${esc(title)}</h3>`+html;$('#modal').hidden=false}
-const closeModal=()=>{$('#modal').hidden=true;const u=$('#mbox').dataset.url;if(u)URL.revokeObjectURL(u)};
+const closeModal=()=>{$('#modal').hidden=true;const u=$('#mbox').dataset.url;if(u)URL.revokeObjectURL(u);delete $('#mbox').dataset.url};
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')return closeModal();const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;
  if(m==='close')closeModal();
+ if(m==='dl')doDownload();
  if(m==='copy'){const ta=$('#mbox textarea');navigator.clipboard.writeText(ta.value).then(()=>toast('Copiado'),()=>{ta.select();toast('Selecciona y copia el texto')})}
  if(m==='newok'){checkpoint();const u=M.unit;M=blank();M.unit=u;clearSel();resetMats();afterChange();syncTop();zext();closeModal()}});
-function exportText(name,text,mime,note){const url=URL.createObjectURL(new Blob([text],{type:mime}));
- modal('Exportar '+name,`<p>${esc(note||'Archivo listo.')} Si la descarga no arranca, copia el contenido.</p><div class="row"><a class="bt pri" href="${url}" download="${esc(name)}" style="text-decoration:none">Descargar</a><button class="bt" data-m="copy">Copiar contenido</button><button class="bt" data-m="close">Cerrar</button></div><textarea readonly></textarea>`);
- $('#mbox textarea').value=text.length>400000?text.slice(0,400000)+'\n… (recortado, usa Descargar)':text;$('#mbox').dataset.url=url}
+let DL=null;const inViewer=!!(window.claude&&window.claude.use);if(inViewer)window.claude.use('downloads').then(d=>{DL=d}).catch(()=>{});
+const DLOK=/\.(json|png|txt)$/i;let pend=null;
+function dlBtn(name){return inViewer&&!DLOK.test(name)?'':`<button class="bt pri" data-m="dl">Descargar</button>`}
+async function doDownload(){if(!pend)return;const{name,blob}=pend;
+ if(inViewer){if(!DL)return toast('Descarga no disponible aquí: usa Copiar');try{await DL.save({filename:name,data:blob});toast('Guardado')}catch(e){toast(e&&e.code==='declined'?'Descarga cancelada':'No se pudo descargar: usa Copiar')}return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+function exportText(name,text,mime,note){pend={name,blob:new Blob([text],{type:mime})};const url='';
+ modal('Exportar '+name,`<p>${esc(note||'Archivo listo.')} ${inViewer&&!DLOK.test(name)?'En esta vista copia el contenido y pégalo en un archivo .'+esc(name.split('.').pop())+'; en la versión web se descarga directo.':'Si la descarga no arranca, copia el contenido.'}</p><div class="row">${dlBtn(name)}<button class="bt" data-m="copy">Copiar contenido</button><button class="bt" data-m="close">Cerrar</button></div><textarea readonly></textarea>`);
+ $('#mbox textarea').value=text.length>400000?text.slice(0,400000)+'\n… (recortado, usa Descargar)':text}
 function allTris(){const out=[];for(const o of M.objs){if(!visible(o))continue;const tr=[];for(const f of o.f)for(const t of triFace(o,f))tr.push(t);out.push({o,tr})}return out}
 function exportOBJ(){const k=UF[M.unit];let s=`# Modelador 3D Mauli\n# unidades: ${M.unit}\n`,off=1;
  for(const{o,tr}of allTris()){s+=`o ${o.n.replace(/\s+/g,'_')}\n`;for(const v of o.v)s+=`v ${(v[0]*k).toFixed(4)} ${(v[1]*k).toFixed(4)} ${(v[2]*k).toFixed(4)}\n`;for(const t of tr)s+=`f ${t[0]+off} ${t[1]+off} ${t[2]+off}\n`;off+=o.v.length}
@@ -786,7 +793,7 @@ function exportPNG(){R3.render(scene,camera);const pr=R3.getPixelRatio();const w
   g.fillStyle='#fff';g.strokeStyle='#9fb6d6';g.lineWidth=pr;g.fillRect(s.x*pr-tw/2,s.y*pr-10*pr,tw,20*pr);g.strokeRect(s.x*pr-tw/2,s.y*pr-10*pr,tw,20*pr);g.fillStyle='#123f73';g.fillText(t,s.x*pr,s.y*pr)}
  g.fillStyle='#17363a';g.fillRect(0,h,w,foot);g.fillStyle='#d4ad55';g.fillRect(0,h,w,3*pr);g.textAlign='left';g.fillStyle='#fff';g.font=`700 ${17*pr}px Manrope,sans-serif`;g.fillText(M.name||'Proyecto',18*pr,h+foot/2);
  g.textAlign='right';g.font=`500 ${13*pr}px Manrope,sans-serif`;g.fillStyle='#cfdcd9';const d=new Date();g.fillText(`Unidades: ${M.unit} · Vista ${C.ortho?'paralela':'en perspectiva'} · ${d.toLocaleDateString('es')}`,w-18*pr,h+foot/2);
- c.toBlob(b=>{const url=URL.createObjectURL(b);modal('Imagen del modelo',`<p>Incluye las cotas y un cajetín con el nombre del proyecto. En el celular mantén presionada la imagen para guardarla.</p><img src="${url}" alt="Vista exportada"><div class="row"><a class="bt pri" href="${url}" download="${esc((M.name||'plano')+'.png')}" style="text-decoration:none">Descargar PNG</a><button class="bt" data-m="close">Cerrar</button></div>`);$('#mbox').dataset.url=url},'image/png')}
+ c.toBlob(b=>{const url=URL.createObjectURL(b);pend={name:(M.name||'plano').replace(/[\\/:*?"<>|]/g,'-')+'.png',blob:b};modal('Imagen del modelo',`<p>Incluye las cotas y un cajetín con el nombre del proyecto.</p><img src="${url}" alt="Vista exportada"><div class="row"><button class="bt pri" data-m="dl">Descargar PNG</button><button class="bt" data-m="close">Cerrar</button></div>`);$('#mbox').dataset.url=url},'image/png')}
 $('#fopen').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.objs))throw 0;checkpoint();M=Object.assign(blank(),d);clearSel();resetMats();afterChange();syncTop();zext();toast('Proyecto abierto')}catch(_){toast('Archivo no válido')}});
 $('#fobj').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const txt=await f.text();const k=1/UF[M.unit];checkpoint();const o=newObj(f.name.replace(/\.obj$/i,''));const V=[];
  for(const ln of txt.split(/\r?\n/)){const p=ln.trim().split(/\s+/);if(p[0]==='v'){V.push([+p[1]*k,+p[2]*k,+p[3]*k]);o.v.push(V[V.length-1])}
