@@ -427,7 +427,7 @@ function buildDims(){clearG(dimG);const lab=$('#labels');lab.innerHTML='';
  (M.texts||[]).forEach((t,i)=>{const el=document.createElement('div');el.className='tx';el.textContent=t.t;el.dataset.i=i;el._p=new V3(...t.p);lab.appendChild(el)});
  if(S.lineLen){let n=0;const addL=(o,a,b)=>{if(n++>400)return;const A=vp(o,a),B=vp(o,b);const el=document.createElement('div');el.className='ll';const L=fmt(A.distanceTo(B)),k=ek(a,b),t=o.lt&&o.lt[k];el.textContent=t?t.split('<>').join(L):L;el.dataset.o=o.id;el.dataset.k=k;el._p=A.add(B).multiplyScalar(.5);lab.appendChild(el)};
   for(const o of M.objs){if(!visible(o))continue;(o.l||[]).forEach(([a,b])=>addL(o,a,b));
-   if(o.f.length&&o.f.length<=4){const n0=nrm(o,o.f[0].o),O=vp(o,o.f[0].o[0]);if(o.v.every(v=>Math.abs(new V3(v[0],v[1],v[2]).sub(O).dot(n0))<1e-5))o.f.forEach(f=>f.o.forEach((a,i)=>addL(o,a,f.o[(i+1)%f.o.length])))}}}
+   if(o.f.length&&o.f.length<=4){const n0=nrm(o,o.f[0].o),O=vp(o,o.f[0].o[0]);if(o.v.every(v=>Math.abs(new V3(v[0],v[1],v[2]).sub(O).dot(n0))<1e-5))o.f.forEach(f=>f.o.forEach((a,i)=>{const b=f.o[(i+1)%f.o.length];if(o.lt&&o.lt[ek(a,b)])addL(o,a,b)}))}}}
  updLabels()}
 function updLabels(){for(const el of $('#labels').children){const s=toScr(el._p);if(s.behind){el.style.display='none';continue}el.style.display='';el.style.transform=`translate(${s.x}px,${s.y}px) translate(-50%,${el.className==='tx'?'calc(-100% - 7px)':'-50%'})`}}
 /* etiquetas: un toque no edita; doble toque abre el editor; arrastrar mueve la escena */
