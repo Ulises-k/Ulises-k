@@ -43,6 +43,7 @@ grid-template-areas:"top top top" "tools opt panel" "tools view panel" "st st st
 .pop button:hover{background:var(--hov)}
 .pop kbd{color:var(--mut);font:12px Manrope,sans-serif}
 .pop hr{border:0;border-top:1px solid var(--line);margin:5px 4px}
+.pop [hidden]{display:none}
 .sp{flex:1}
 #unit{background:var(--ch2);border:1px solid #3b6a70;border-radius:6px;padding:5px 6px;color:#eef3f1}
 .ib{display:inline-grid;place-items:center;width:38px;height:36px;border:0;border-radius:6px;background:transparent;color:#dfe8e6}
@@ -175,6 +176,8 @@ grid-template-areas:"top top top" "tools opt panel" "tools view panel" "st st st
   <button data-a="expobj">Exportar OBJ</button>
   <button data-a="expstl">Exportar STL (impresión 3D)</button>
   <button data-a="exppng">Exportar imagen / plano (PNG)</button>
+  <hr id="insthr" hidden>
+  <button data-a="install" id="instbtn" hidden>Instalar app en el celular</button>
  </div></div>
  <div class="menu"><button class="tb">Editar</button><div class="pop">
   <button data-a="undo">Deshacer <kbd>Ctrl+Z</kbd></button>
@@ -897,6 +900,7 @@ function act(a,el){closeMenus();hideCtx();
  case 'save':exportText((M.name||'proyecto').replace(/[\\/:*?"<>|]/g,'-')+'.json',JSON.stringify(M),'application/json','Proyecto guardado en este navegador. Descárgalo para pasarlo a otro equipo.');break;
  case 'impobj':$('#fobj').click();break;
  case 'expobj':exportOBJ();break;
+ case 'install':if(instEv){instEv.prompt();instEv.userChoice.then(r=>{if(r.outcome==='accepted'){toast('Instalando…');instEv=null;showInst(false)}})}else toast('En Chrome: menú ⋮ → Instalar app');break;
  case 'expstl':exportSTL();break;
  case 'exppng':exportPNG();break;
  default:if(a.startsWith('v-'))setView(a.slice(2));
@@ -932,6 +936,7 @@ const DLOK=/\.(json|png|txt)$/i;let pend=null;
 function dlBtn(name){return inViewer&&!DLOK.test(name)?'':`<button class="bt pri" data-m="dl">Descargar</button>`}
 async function doDownload(){if(!pend)return;const{name,blob}=pend;
  if(inViewer){if(!DL)return toast('Descarga no disponible aquí: usa Copiar');try{await DL.save({filename:name,data:blob});toast('Guardado')}catch(e){toast(e&&e.code==='declined'?'Descarga cancelada':'No se pudo descargar: usa Copiar')}return}
+ if(window.MauliApp){const fr=new FileReader();fr.onload=()=>{let r='';try{r=String(window.MauliApp.save(name,String(fr.result).split(',')[1]||'',/^(image\/png|application\/json)$/.test(blob.type)?blob.type:'application/octet-stream'))}catch(e){r='ERR'}toast(r.startsWith('ERR')?'No se pudo guardar':'Guardado en '+r)};fr.readAsDataURL(blob);return}
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
 function exportText(name,text,mime,note){pend={name,blob:new Blob([text],{type:mime})};const url='';
  modal('Exportar '+name,`<p>${esc(note||'Archivo listo.')} ${inViewer&&!DLOK.test(name)?'En esta vista copia el contenido y pégalo en un archivo .'+esc(name.split('.').pop())+'; en la versión web se descarga directo.':'Si la descarga no arranca, copia el contenido.'}</p><div class="row">${dlBtn(name)}<button class="bt" data-m="copy">Copiar contenido</button><button class="bt" data-m="close">Cerrar</button></div><textarea readonly></textarea>`);
@@ -1092,6 +1097,11 @@ $('#pname').addEventListener('change',e=>{M.name=e.target.value.trim()||'Proyect
 const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
 const touchDev=matchMedia('(pointer:coarse)').matches;
 function lockLand(){const o=screen.orientation;if(touchDev&&o&&o.lock)o.lock('landscape').catch(()=>{if(innerHeight>innerWidth)toast('Gira el celular a horizontal')});else if(touchDev&&innerHeight>innerWidth)toast('Gira el celular a horizontal')}
+if(window.MauliApp){const b=document.getElementById('fsbtn');if(b)b.style.display='none'}
+let instEv=null;const showInst=v=>{$('#instbtn').hidden=!v;$('#insthr').hidden=!v};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;showInst(true)});
+addEventListener('appinstalled',()=>{instEv=null;showInst(false);toast('App instalada')});
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!inViewer)navigator.serviceWorker.register('sw.js').catch(()=>{});
 function toggleFs(){const d=document,el=d.documentElement;
  if(fsEl()){try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(_){}(d.exitFullscreen||d.webkitExitFullscreen).call(d);return}
  const req=el.requestFullscreen||el.webkitRequestFullscreen;
