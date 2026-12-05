@@ -908,9 +908,10 @@ const hideCtx=()=>{$('#ctx').hidden=true};
 /* ---------------- archivos ---------------- */
 function fitModal(){const m=$('#modal'),v=window.visualViewport;if(!v){m.style.top='0';m.style.height=innerHeight+'px';return}m.style.top=v.offsetTop+'px';m.style.height=v.height+'px'}
 if(window.visualViewport){visualViewport.addEventListener('resize',fitModal);visualViewport.addEventListener('scroll',fitModal)}addEventListener('resize',fitModal);
-function modal(title,html){$('#mbox').innerHTML=`<h3>${esc(title)}</h3>`+html;$('#modal').hidden=false;fitModal();$('#modal').scrollTop=0}
+let mOpenT=0;
+function modal(title,html){$('#mbox').innerHTML=`<h3>${esc(title)}</h3>`+html;$('#modal').hidden=false;mOpenT=performance.now();fitModal();$('#modal').scrollTop=0}
 const closeModal=()=>{$('#modal').hidden=true;const u=$('#mbox').dataset.url;if(u)URL.revokeObjectURL(u);delete $('#mbox').dataset.url};
-$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')return closeModal();const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal'){if(performance.now()-mOpenT>600)closeModal();return}const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;
  if(m==='close')closeModal();
  if(m==='dl')doDownload();
  if(m==='dmreal'&&dmCb)dimSet('');
