@@ -734,7 +734,9 @@ tools.text={name:'Texto',hint:'Toca donde quieres el texto y escríbelo · Toca 
  click(s){if(!s)return;textDialog(-1,s.p.clone())},move(s){showSnap(s)}};
 function stairProfile(p0,dir,n,a,b,h0=0){n=Math.max(1,Math.round(n));const up=AX.y;const Q=[[0,0],[n*a,0]];for(let i=n;i>=1;i--){Q.push([i*a,h0+i*b]);Q.push([(i-1)*a,h0+i*b])}
  return Q.map(([x,y])=>p0.clone().addScaledVector(dir,x).addScaledVector(up,y))}
-function stairInfo(st){const n=Math.round(st.n),n2=st.type==='L'?Math.round(st.n2):0;const R=st.type==='L'?n+1+n2:n;return{n,n2,R,H:R*st.b}}
+const two=st=>st.type==='L'||st.type==='U';
+const stName=t=>t==='L'?'Gradas en L':t==='U'?'Gradas en U':'Gradas';
+function stairInfo(st){const n=Math.round(st.n),n2=two(st)?Math.round(st.n2):0;const R=two(st)?n+1+n2:n;return{n,n2,R,H:R*st.b}}
 function buildStair(o,noDims){const st=o.st,p0=new V3(...st.p0),dir=new V3(...st.dir).normalize(),side=dir.clone().cross(AX.y),{n,n2,H}=stairInfo(st),a=st.a,b=st.b,w=st.w;
  const m=(o.f.find(f=>f.m)||{}).m||'m9';o.v=[];o.f=[];o.l=[];
  const flight=(org,d2,k,h0,ext)=>{let P=stairProfile(org,d2,k,a,b,h0);if(newell(P).dot(ext)<0)P.reverse();prism(o,P,w,m)};
@@ -744,26 +746,32 @@ function buildStair(o,noDims){const st=o.st,p0=new V3(...st.p0),dir=new V3(...st
   prism(o,upLoop([c0,c0.clone().addScaledVector(dir,w),c0.clone().addScaledVector(dir,w).addScaledVector(side,w),c0.clone().addScaledVector(side,w)]),hL,m);
   const right=st.turn!=='izq';d2=right?side.clone():side.clone().negate();const org2=right?c0.clone().addScaledVector(side,w):c0.clone();
   flight(org2,d2,n2,hL,dir)}
+ if(st.type==='U'){const hL=(n+1)*b,c0=p0.clone().addScaledVector(dir,L1),right=st.turn!=='izq',s0=right?0:-w;
+  const q0=c0.clone().addScaledVector(side,s0);prism(o,upLoop([q0,q0.clone().addScaledVector(dir,w),q0.clone().addScaledVector(dir,w).addScaledVector(side,2*w),q0.clone().addScaledVector(side,2*w)]),hL,m);
+  d2=dir.clone().negate();const org2=c0.clone().addScaledVector(side,right?w:-w);flight(org2,d2,n2,hL,side)}
  if(noDims)return;
  M.dims=M.dims.filter(d=>d.sid!==o.id);if(!st.dims)return;
  const dim=(A,B,O)=>M.dims.push({a:A.toArray(),b:B.toArray(),o:O.toArray(),sid:o.id});
+ if(st.type==='U'){const right=st.turn!=='izq',sg=right?1:-1,A=p0.clone().addScaledVector(side,right?0:w),B=A.clone().addScaledVector(dir,L1+w);dim(A,B,side.clone().multiplyScalar(-.2*sg));
+  const C0=p0.clone().addScaledVector(dir,L1+w).addScaledVector(side,right?0:w),C1=C0.clone().addScaledVector(side,2*w*sg);dim(C0,C1,dir.clone().multiplyScalar(.2));
+  const E=p0.clone().addScaledVector(side,(right?2*w:-w)),E2=E.clone().addScaledVector(dir,L1-n2*a);dim(E2,E2.clone().add(new V3(0,H,0)),dir.clone().multiplyScalar(-.2));return}
  if(st.type!=='L'){const E=p0.clone().addScaledVector(dir,L1);dim(p0,E,side.clone().multiplyScalar(-.2));dim(E,E.clone().add(new V3(0,H,0)),dir.clone().multiplyScalar(.2));return}
  const right=st.turn!=='izq',eo=right?0:w,A=p0.clone().addScaledVector(side,eo),B=A.clone().addScaledVector(dir,L1+w);dim(A,B,side.clone().multiplyScalar(right?-.2:.2));
  const A2=p0.clone().addScaledVector(dir,L1+w).addScaledVector(side,right?w:0),B2=A2.clone().addScaledVector(d2,n2*a);dim(A2,B2,dir.clone().multiplyScalar(.2));
  dim(B2,B2.clone().add(new V3(0,H,0)),d2.clone().multiplyScalar(.2))}
-const stTxt=st=>{const{n,n2,R,H}=stairInfo(st);return st.type==='L'?`L: ${n} + descanso + ${n2} · ${R} contrahuellas · ${fmt(H)} alto`:`${n} escalones · ${fmt(n*st.a)} largo · ${fmt(H)} alto`};
-tools.stair={name:'Gradas',hint:'Clic en el inicio y clic hacia donde suben · Escribe 5 (recta) o 5+4 (en L) · Luego edítalas en el panel Info',vl:'Escalones',a:null,
+const stTxt=st=>{const{n,n2,R,H}=stairInfo(st);return two(st)?`${st.type}: ${n} + descanso + ${n2} · ${R} contrahuellas · ${fmt(H)} alto`:`${n} escalones · ${fmt(n*st.a)} largo · ${fmt(H)} alto`};
+tools.stair={name:'Gradas',hint:'Clic en el inicio y clic hacia donde suben · Escribe 5 (recta), 5+4 (en L) o 5u5 (en U) · Luego edítalas en el panel Info',vl:'Escalones',a:null,
  cancel(){this.a=null;this.active=false;tclear();setVCB(this.vl,'')},
  dirTo(p){const d=p.clone().sub(this.a);d.y=0;if(d.lengthSq()<1e-10)return this.dir||AX.z.clone();return Math.abs(d.x)>Math.abs(d.z)?new V3(Math.sign(d.x),0,0):new V3(0,0,Math.sign(d.z))},
  params(dir){return{...S.st,p0:this.a.toArray(),dir:dir.toArray()}},
  click(s){if(!s)return;if(!this.a){this.a=s.p.clone();this.dir=null;this.active=true;return}this.move(s);this.place()},
  move(s){showSnap(s);if(!this.a||!s)return;this.dir=this.dirTo(s.p);tclear();const o={id:'tmp',v:[],f:[],l:[],st:this.params(this.dir)};buildStair(o,true);
   for(const f of o.f)tline(f.o.map(i=>vp(o,i)),'#1b1f22',{closed:true});
-  showSnap({p:s.p,type:'plane'},stTxt(S.st));setVCB(this.vl,S.st.type==='L'?Math.round(S.st.n)+'+'+Math.round(S.st.n2):String(Math.round(S.st.n)))},
- place(){if(!this.a)return;const dir=this.dir||AX.z.clone();checkpoint();const o=newObj(S.st.type==='L'?'Gradas en L':'Gradas');o.st=this.params(dir);buildStair(o);
+  showSnap({p:s.p,type:'plane'},stTxt(S.st));setVCB(this.vl,two(S.st)?Math.round(S.st.n)+(S.st.type==='U'?'u':'+')+Math.round(S.st.n2):String(Math.round(S.st.n)))},
+ place(){if(!this.a)return;const dir=this.dir||AX.z.clone();checkpoint();const o=newObj(stName(S.st.type));o.st=this.params(dir);buildStair(o);
   selectOnly(o.id);afterChange();this.cancel();toast('Gradas: '+stTxt(o.st)+' · edítalas en Info')},
- vcb(t){const p=splitList(t).map(x=>x.trim());const m=p[0].match(/^(\d+)\s*(?:\+\s*(\d+))?$/);if(!m){toast('Ej: 5  ·  5+4 en L  ·  5;30;17');return}
-  S.st.n=Math.max(1,+m[1]);if(m[2]){S.st.type='L';S.st.n2=Math.max(1,+m[2])}
+ vcb(t){const p=splitList(t).map(x=>x.trim());const m=p[0].match(/^(\d+)\s*(?:([+uU])\s*(\d+))?$/);if(!m){toast('Ej: 5  ·  5+4 en L  ·  5u5 en U  ·  5;30;17');return}
+  S.st.n=Math.max(1,+m[1]);if(m[3]){S.st.type=m[2]==='+'?'L':'U';S.st.n2=Math.max(1,+m[3])}
   if(p[1]){const a=parseLen(p[1]);if(a>0)S.st.a=a}if(p[2]){const b=parseLen(p[2]);if(b>0)S.st.b=b}if(p[3]){const w=parseLen(p[3]);if(w>0)S.st.w=w}renderOpt();if(this.a)this.place();else toast(stTxt(S.st))}};
 let txCb=null;
 function textDialog(i,p){const ed=i>=0;const cur=ed?M.texts[i].t:'';
@@ -999,7 +1007,7 @@ function renderOpt(){const t=tool,k=toolKey;let h=`<b>${t.name}</b>`;
  if(k==='move')h+=`<span class="seg"><button data-copy="0" class="${t.copy?'':'on'}">Mover</button><button data-copy="1" class="${t.copy?'on':''}">Copiar</button></span>`+axSeg(t.lock,'Eje');
  if(k==='rotate')h+=axSeg(t.lock,'Eje de giro');
  if(k==='line')h+=`<span class="seg"><button data-ortho="1" class="${S.ortho?'on':''}">Recta 90°</button><button data-ortho="0" class="${S.ortho?'':'on'}">Ángulo libre</button></span><label class="mut"><input type="checkbox" id="o-ll" ${S.lineLen?'checked':''}> Ver medidas</label>`;
- if(k==='stair'){const st=S.st;h+=`<span class="seg"><button data-sty2="recta" class="${st.type!=='L'?'on':''}">Recta</button><button data-sty2="L" class="${st.type==='L'?'on':''}">En L</button></span><span class="mut">${st.type==='L'?'Tramo 1':'Escalones'}</span><input id="o-sn" type="number" min="1" max="60" value="${Math.round(st.n)}">${st.type==='L'?`<span class="mut">Tramo 2</span><input id="o-sn2" type="number" min="1" max="60" value="${Math.round(st.n2)}"><span class="seg"><button data-turn="izq" class="${st.turn==='izq'?'on':''}">Gira izq.</button><button data-turn="der" class="${st.turn!=='izq'?'on':''}">Gira der.</button></span>`:''}<span class="mut">Huella</span><input id="o-sa" value="${fnum(st.a)}"><span class="mut">Contrahuella</span><input id="o-sb" value="${fnum(st.b)}"><span class="mut">Ancho</span><input id="o-sw" value="${fnum(st.w)}"><span class="mut">${M.unit}</span><label class="mut"><input type="checkbox" id="o-sd" ${st.dims?'checked':''}> Cotas</label>`}
+ if(k==='stair'){const st=S.st;h+=`<span class="seg"><button data-sty2="recta" class="${!two(st)?'on':''}">Recta</button><button data-sty2="L" class="${st.type==='L'?'on':''}">En L</button><button data-sty2="U" class="${st.type==='U'?'on':''}">En U</button></span><span class="mut">${two(st)?'Tramo 1':'Escalones'}</span><input id="o-sn" type="number" min="1" max="60" value="${Math.round(st.n)}">${two(st)?`<span class="mut">Tramo 2</span><input id="o-sn2" type="number" min="1" max="60" value="${Math.round(st.n2)}"><span class="seg"><button data-turn="izq" class="${st.turn==='izq'?'on':''}">Gira izq.</button><button data-turn="der" class="${st.turn!=='izq'?'on':''}">Gira der.</button></span>`:''}<span class="mut">Huella</span><input id="o-sa" value="${fnum(st.a)}"><span class="mut">Contrahuella</span><input id="o-sb" value="${fnum(st.b)}"><span class="mut">Ancho</span><input id="o-sw" value="${fnum(st.w)}"><span class="mut">${M.unit}</span><label class="mut"><input type="checkbox" id="o-sd" ${st.dims?'checked':''}> Cotas</label>`}
  if(k==='push')h+=`<span class="mut">Última: ${fmt(t.last)} · doble clic repite</span>`;
  if(k==='paint'){const m=M.mats.find(x=>x.id===S.mat);h+=`<span class="sw" style="background:${m?esc(m.c):'#f2f0ea'}"></span><span>${m?esc(m.n):'Predeterminado'}</span><button class="bt" data-tab="mat">Cambiar</button>`}
  if(k==='select'&&grabbed&&selObjs().length)h+=`<span style="color:#a8801f;font-weight:700">Agarrado: ${esc(selObjs()[0].n)}</span><button class="bt" data-a="release">Soltar</button>`;
@@ -1021,9 +1029,9 @@ function renderPanel(){$('#tabs').innerHTML=TABS.map(([k,n])=>`<button data-tab=
    P.innerHTML=`<h3>Cara</h3><p class="stat">Objeto: <b>${esc(o.n)}</b></p><p class="stat">Área: <b>${faceArea(o,f).toFixed(4)} m²</b></p><p class="stat">Agujeros: <b>${(f.h||[]).length}</b></p><p class="stat">Material: <b>${m?esc(m.n):'Predeterminado'}</b></p><div class="row"><button class="bt" data-a="flip">Invertir cara</button><button class="bt" data-a="del">Borrar cara</button></div><p class="stat">Consejo: con Empujar/Tirar (P) puedes extruir esta cara.</p>`}
   else if(objs.length===1){const o=objs[0],b=bboxOf([o]),sz=b.getSize(new V3());const vol=Math.abs(volume(o));let ar=0;o.f.forEach(f=>ar+=faceArea(o,f));
    const st=o.st,stH=st?`<h4>Gradas · ${esc(stTxt(st))}</h4>
-   <div class="g2"><label>Tipo<select data-k="st-type"><option value="recta" ${st.type!=='L'?'selected':''}>Recta</option><option value="L" ${st.type==='L'?'selected':''}>En L</option></select></label>${st.type==='L'?`<label>Giro<select data-k="st-turn"><option value="izq" ${st.turn==='izq'?'selected':''}>Izquierda</option><option value="der" ${st.turn!=='izq'?'selected':''}>Derecha</option></select></label>`:'<span></span>'}</div>
-   <div class="g2"><label>${st.type==='L'?'Gradas tramo 1':'Escalones'}<span class="stp"><button class="bt" data-stp="n:-1" aria-label="Menos">−</button><input data-k="st-n" type="number" min="1" max="60" value="${Math.round(st.n)}"><button class="bt" data-stp="n:1" aria-label="Más">+</button></span></label>
-   ${st.type==='L'?`<label>Gradas tramo 2<span class="stp"><button class="bt" data-stp="n2:-1" aria-label="Menos">−</button><input data-k="st-n2" type="number" min="1" max="60" value="${Math.round(st.n2||1)}"><button class="bt" data-stp="n2:1" aria-label="Más">+</button></span></label>`:'<span></span>'}</div>
+   <div class="g2"><label>Tipo<select data-k="st-type"><option value="recta" ${!two(st)?'selected':''}>Recta</option><option value="L" ${st.type==='L'?'selected':''}>En L</option><option value="U" ${st.type==='U'?'selected':''}>En U</option></select></label>${two(st)?`<label>Giro<select data-k="st-turn"><option value="izq" ${st.turn==='izq'?'selected':''}>Izquierda</option><option value="der" ${st.turn!=='izq'?'selected':''}>Derecha</option></select></label>`:'<span></span>'}</div>
+   <div class="g2"><label>${two(st)?'Gradas tramo 1':'Escalones'}<span class="stp"><button class="bt" data-stp="n:-1" aria-label="Menos">−</button><input data-k="st-n" type="number" min="1" max="60" value="${Math.round(st.n)}"><button class="bt" data-stp="n:1" aria-label="Más">+</button></span></label>
+   ${two(st)?`<label>Gradas tramo 2<span class="stp"><button class="bt" data-stp="n2:-1" aria-label="Menos">−</button><input data-k="st-n2" type="number" min="1" max="60" value="${Math.round(st.n2||1)}"><button class="bt" data-stp="n2:1" aria-label="Más">+</button></span></label>`:'<span></span>'}</div>
    <div class="g3"><label>Huella<input data-k="st-a" value="${fnum(st.a)}"></label><label>Contrahuella<input data-k="st-b" value="${fnum(st.b)}"></label><label>Ancho<input data-k="st-w" value="${fnum(st.w)}"></label></div>
    <label class="ck"><input type="checkbox" data-k="st-dims" ${st.dims?'checked':''}> Cotas automáticas</label>`:'';
    P.innerHTML=`<h3>${st?'Gradas':'Objeto'}</h3><label>Nombre<input data-k="name" value="${esc(o.n)}"></label>${stH}<label>Etiqueta<select data-k="tag">${M.tags.map(t=>`<option value="${t.id}" ${t.id===o.tag?'selected':''}>${esc(t.n)}</option>`).join('')}</select></label>
@@ -1069,7 +1077,7 @@ $('#pbody').addEventListener('change',e=>{const t=e.target,k=t.dataset.k;
  if(!k)return;const objs=selObjs(),o=objs[0];
  if(k&&k.startsWith('st-')&&o&&o.st){const st=o.st,f=k.slice(3);let v;
   if(f==='type'||f==='turn')v=t.value;else if(f==='dims')v=t.checked;else if(f==='n'||f==='n2'){v=Math.max(1,Math.min(60,parseInt(t.value)||1))}else{v=parseLen(t.value);if(!(v>0)){renderPanel();return}}
-  if(f==='type'&&v==='L'&&!st.n2){st.n2=4}checkpoint();st[f]=v;if(f==='type')o.n=v==='L'?(o.n==='Gradas'?'Gradas en L':o.n):(o.n==='Gradas en L'?'Gradas':o.n);buildStair(o);afterChange();return}
+  if(f==='type'&&v!=='recta'&&!st.n2){st.n2=4}checkpoint();if(f==='type'&&/^Gradas( en [LU])?$/.test(o.n))o.n=stName(v);st[f]=v;buildStair(o);afterChange();return}
  if(k==='name'&&o){checkpoint();o.n=t.value.trim()||o.n;afterChange()}
  if(k==='tag'&&o){checkpoint();o.tag=t.value;afterChange()}
  if(['sx','sy','sz','px','py','pz'].includes(k)&&o){const val=parseLen(t.value);if(isNaN(val)){renderPanel();return}const b=bboxOf([o]),sz=b.getSize(new V3()),a=k[1];checkpoint();
