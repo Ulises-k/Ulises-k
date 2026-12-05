@@ -1101,7 +1101,7 @@ if(window.MauliApp){const b=document.getElementById('fsbtn');if(b)b.style.displa
 let instEv=null;const showInst=v=>{$('#instbtn').hidden=!v;$('#insthr').hidden=!v};
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;showInst(true)});
 addEventListener('appinstalled',()=>{instEv=null;showInst(false);toast('App instalada')});
-if('serviceWorker' in navigator&&location.protocol==='https:'&&!inViewer)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!inViewer&&!window.MauliApp)navigator.serviceWorker.register('sw.js').catch(()=>{});
 function toggleFs(){const d=document,el=d.documentElement;
  if(fsEl()){try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(_){}(d.exitFullscreen||d.webkitExitFullscreen).call(d);return}
  const req=el.requestFullscreen||el.webkitRequestFullscreen;

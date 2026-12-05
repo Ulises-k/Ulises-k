@@ -1,0 +1,61 @@
+name: APK Modelador 3D
+
+on:
+  push:
+    branches: ["claude/quotation-generator-app-v9ze5k", "main", "master"]
+    paths:
+      - "modelador/**"
+      - "android-modelador/**"
+      - ".github/workflows/modelador-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: modelador-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Copiar el modelador dentro del APK
+        run: |
+          mkdir -p android-modelador/app/src/main/assets/www
+          cp modelador/index.html modelador/three.min.js modelador/three.LICENSE android-modelador/app/src/main/assets/www/
+
+      - name: Compilar APK
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: gradle -p android-modelador assembleRelease --no-daemon --stacktrace
+
+      - name: Preparar archivo
+        run: cp android-modelador/app/build/outputs/apk/release/app-release.apk Modelador-3D-Mauli.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Modelador-3D-Mauli-apk
+          path: Modelador-3D-Mauli.apk
+
+      - name: Publicar enlace de descarga
+        if: github.ref_name == 'claude/quotation-generator-app-v9ze5k'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete modelador-apk --yes --cleanup-tag || true
+          gh release create modelador-apk Modelador-3D-Mauli.apk \
+            --title "Modelador 3D Mauli para Android (versión ${{ github.run_number }})" \
+            --notes "Descarga Modelador-3D-Mauli.apk en tu celular Android y ábrelo para instalar." \
+            --target "$GITHUB_SHA"
