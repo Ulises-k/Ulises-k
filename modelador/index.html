@@ -119,10 +119,11 @@ grid-template-areas:"top top top" "tools opt panel" "tools view panel" "st st st
 #hint{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #vcbl{color:var(--gold);font-weight:700;white-space:nowrap}
 #vcb{width:170px;background:#0e2427;border:1px solid #3b6a70;border-radius:6px;color:#fff;padding:4px 8px;font-variant-numeric:tabular-nums}
-#modal{position:fixed;inset:0;background:#0007;display:grid;place-items:center;z-index:100;padding:16px}
+#modal{position:fixed;left:0;right:0;top:0;height:100vh;background:#0007;display:grid;place-items:start center;z-index:100;padding:16px;overflow:auto}
 #modal[hidden]{display:none}
-#mbox{background:var(--pan2);color:var(--ink);border-radius:14px;padding:18px;width:min(640px,100%);max-height:90vh;overflow:auto;box-shadow:0 20px 60px #0006}
+#mbox{background:var(--pan2);color:var(--ink);border-radius:14px;padding:18px;width:min(640px,100%);max-height:100%;overflow:auto;box-shadow:0 20px 60px #0006}
 #mbox h3{margin:0 0 10px;font-size:18px}
+@media (max-height:520px){#modal{padding:6px 16px}#mbox{padding:10px 14px;border-radius:10px}#mbox h3{margin:0 0 4px;font-size:15px}#mbox p{margin:2px 0 6px;font-size:12px}#mbox input[type=text]{padding:7px 10px;margin-top:2px}#mbox .row{margin-top:6px}}
 #mbox textarea{width:100%;height:180px;font:12px ui-monospace,monospace;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--pan);color:var(--ink)}
 #mbox img{max-width:100%;border:1px solid var(--line);border-radius:8px}
 #mbox p{margin:6px 0 10px;color:var(--mut)}
@@ -905,7 +906,9 @@ function openCtx(cx,cy,x,y){const s=snapAt(x,y);if(s&&s.hit&&!sel.ids.has(s.hit.
 const hideCtx=()=>{$('#ctx').hidden=true};
 
 /* ---------------- archivos ---------------- */
-function modal(title,html){$('#mbox').innerHTML=`<h3>${esc(title)}</h3>`+html;$('#modal').hidden=false}
+function fitModal(){const m=$('#modal'),v=window.visualViewport;if(!v){m.style.top='0';m.style.height=innerHeight+'px';return}m.style.top=v.offsetTop+'px';m.style.height=v.height+'px'}
+if(window.visualViewport){visualViewport.addEventListener('resize',fitModal);visualViewport.addEventListener('scroll',fitModal)}addEventListener('resize',fitModal);
+function modal(title,html){$('#mbox').innerHTML=`<h3>${esc(title)}</h3>`+html;$('#modal').hidden=false;fitModal();$('#modal').scrollTop=0}
 const closeModal=()=>{$('#modal').hidden=true;const u=$('#mbox').dataset.url;if(u)URL.revokeObjectURL(u);delete $('#mbox').dataset.url};
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')return closeModal();const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;
  if(m==='close')closeModal();
