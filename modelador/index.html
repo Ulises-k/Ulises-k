@@ -402,11 +402,11 @@ function setHover(id,fi){const k=id?id+'/'+fi:'';if(k===hovKey)return;hovKey=k;c
 /* selección */
 const sel={ids:new Set(),face:null};
 function selectOnly(id){sel.ids=new Set(id?[id]:[]);sel.face=null;refreshSel();renderPanel()}
-function clearSel(){sel.ids.clear();sel.face=null;refreshSel();renderPanel()}
+function clearSel(){grabbed=false;sel.ids.clear();sel.face=null;refreshSel();renderPanel()}
 function refreshSel(){clearG(selG);for(const id of [...sel.ids])if(!byId(id))sel.ids.delete(id);
  if(sel.face&&(!byId(sel.face.id)||!byId(sel.face.id).f[sel.face.fi]))sel.face=null;
  for(const [id,g] of meshes){const ls=g.userData.lines;if(!ls)continue;const on=sel.ids.has(id);ls.material=on?selEdgeMat:edgeMat;ls.visible=S.edges||S.style==='wire'||on}
- for(const id of sel.ids){const o=byId(id);if(!o||!visible(o))continue;const b=bboxOf([o]);if(!b.isEmpty()){const h=new T.Box3Helper(b,0x1f6fff);h.material.transparent=true;h.material.opacity=.55;selG.add(h)}}
+ for(const id of sel.ids){const o=byId(id);if(!o||!visible(o))continue;const b=bboxOf([o]);if(!b.isEmpty()){const h=new T.Box3Helper(b,grabbed?0xd4ad55:0x1f6fff);h.material.transparent=true;h.material.opacity=grabbed?1:.55;selG.add(h)}}
  if(sel.face){const o=byId(sel.face.id);selG.add(faceMesh(o,sel.face.fi,'#1f6fff',.35))}
  need()}
 const selObjs=()=>[...sel.ids].map(byId).filter(Boolean);
@@ -525,22 +525,39 @@ const vcb=$('#vcb');
 function setVCB(label,val){$('#vcbl').textContent=label;if(document.activeElement!==vcb)vcb.value=val??''}
 const isPt=r=>r&&['end','mid','edge'].includes(r.type);
 const tools={};
-tools.select={name:'Seleccionar',hint:'Clic: objeto · Doble clic: cara · Mayús/Ctrl: sumar · Arrastra en vacío: ventana (der.→izq. cruza)',vl:'Medidas',
- down(e,s,x,y){this.s={x,y,hit:s&&s.hit,add:e.shiftKey||e.ctrlKey||e.metaKey,touch:e.pointerType==='touch'};this.drag=false},
- drag(e,x,y,dx,dy){const s=this.s;if(!s)return;if(Math.hypot(x-s.x,y-s.y)<6&&!this.drag)return;
-  if(s.touch){this.drag='orbit';orbit(dx,dy);return}
-  this.drag='box';const b=$('#box');b.style.display='block';b.className=x<s.x?'cross':'';
+let grabbed=false,lastPT='mouse';
+function grab(id){selectOnly(id);grabbed=true;refreshSel();renderOpt();toast('Objeto agarrado: arrástralo con el dedo · toca fuera para soltar')}
+function release(){if(!grabbed)return;grabbed=false;refreshSel();renderOpt()}
+tools.select={name:'Seleccionar',hint:'Clic: objeto · Doble clic: cara · Arrastra en vacío: ventana · Táctil: 1 dedo mueve la escena, doble toque agarra un objeto',vl:'Medidas',
+ down(e,s,x,y){const touch=e.pointerType==='touch';this.drg=null;
+  if(touch&&s&&s.hit){const lt=this.lastTap,now=performance.now();
+   if(lt&&now-lt.t<400&&Math.hypot(x-lt.x,y-lt.y)<40&&lt.id===s.hit.id){this.lastTap=null;this.s=null;grab(s.hit.id);return}}
+  this.s={x,y,hit:s&&s.hit,add:e.shiftKey||e.ctrlKey||e.metaKey,touch};this.dg=false;
+  if(touch&&grabbed&&s&&s.hit&&sel.ids.has(s.hit.id)){const it={type:'objs',ids:[...sel.ids]};snapItems(it);
+   this.drg={it,p0:s.hit.p.clone(),P:new T.Plane(new V3(0,1,0),-s.hit.p.y),cp:snap(),d:new V3()};this.dg='obj'}},
+ drag(e,x,y,dx,dy){const s=this.s;if(!s)return;if(Math.hypot(x-s.x,y-s.y)<6&&!this.dg)return;
+  if(this.drg){const k=this.drg;setRay(x,y);const q=new V3();if(!ray.ray.intersectPlane(k.P,q))return;const d=q.clone().sub(k.p0);d.y=0;const L=d.length();
+   if(L>1e-6){if(Math.abs(d.x)/L>Math.cos(.07))d.z=0;else if(Math.abs(d.z)/L>Math.cos(.07))d.x=0}
+   const st=1/(UF[M.unit]*(M.unit==='mm'?.1:M.unit==='cm'?1:100));d.x=Math.round(d.x/st)*st;d.z=Math.round(d.z/st)*st;k.d=d;
+   applyItems(k.it,p=>p.add(d));showSnap({p:k.p0.clone().add(d),type:d.x===0&&d.z!==0?'axis':d.z===0&&d.x!==0?'axis':'plane',ax:d.x===0?'z':'x'},fmt(d.length()));setVCB('Distancia',fnum(d.length()));return}
+  if(s.touch){this.dg='pan';pan(dx,dy);return}
+  this.dg='box';const b=$('#box');b.style.display='block';b.className=x<s.x?'cross':'';
   b.style.left=Math.min(x,s.x)+'px';b.style.top=Math.min(y,s.y)+'px';b.style.width=Math.abs(x-s.x)+'px';b.style.height=Math.abs(y-s.y)+'px'},
  up(e,x,y){const s=this.s;this.s=null;$('#box').style.display='none';if(!s)return;
-  if(this.drag==='box'){const cross=x<s.x,x0=Math.min(x,s.x),x1=Math.max(x,s.x),y0=Math.min(y,s.y),y1=Math.max(y,s.y);if(!s.add)sel.ids.clear();sel.face=null;
+  if(this.drg){const k=this.drg;this.drg=null;showSnap(null);setVCB(this.vl,'');if(k.d.lengthSq()>1e-12){pushUndo(k.cp);afterChange();toast('Movido '+fmt(k.d.length()))}else refreshSel();
+   if(!this.dg||k.d.lengthSq()<=1e-12)this.lastTap={t:performance.now(),x,y,id:s.hit&&s.hit.id};return}
+  if(this.dg==='box'){const cross=x<s.x,x0=Math.min(x,s.x),x1=Math.max(x,s.x),y0=Math.min(y,s.y),y1=Math.max(y,s.y);if(!s.add)sel.ids.clear();sel.face=null;grabbed=false;
    for(const o of M.objs){if(!visible(o))continue;let ins=true,any=false;const b=bboxOf([o]);
     for(let i=0;i<8;i++){const p=new V3(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z);const q=toScr(p);const inn=q.x>=x0&&q.x<=x1&&q.y>=y0&&q.y<=y1;ins=ins&&inn;any=any||inn}
     if(ins||(cross&&any))sel.ids.add(o.id)}
    refreshSel();renderPanel();return}
-  if(this.drag)return;
-  if(!s.hit){if(!s.add)clearSel();return}
+  if(this.dg)return;
+  if(s.touch)this.lastTap={t:performance.now(),x,y,id:s.hit&&s.hit.id};
+  if(!s.hit){grabbed=false;if(!s.add)clearSel();return}
+  if(grabbed&&sel.ids.has(s.hit.id))return;
+  grabbed=false;
   if(s.add){sel.face=null;sel.ids.has(s.hit.id)?sel.ids.delete(s.hit.id):sel.ids.add(s.hit.id);refreshSel();renderPanel()}else selectOnly(s.hit.id)},
- dbl(s){if(s&&s.hit){sel.ids.clear();sel.face={id:s.hit.id,fi:s.hit.fi};refreshSel();renderPanel()}},
+ dbl(s){if(lastPT==='touch')return;if(s&&s.hit){grabbed=false;sel.ids.clear();sel.face={id:s.hit.id,fi:s.hit.fi};refreshSel();renderPanel()}},
  move(s){setHover(null)}};
 
 /* dibujo genérico */
@@ -745,8 +762,8 @@ function setTool(k){if(tool&&tool.cancel)tool.cancel();tclear();setHover(null);s
 const ptr=new Map();let nav=null,down=null,gest=null,lastMove=null,ctxDown=null;
 const rel=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 function snapFor(x,y){const o=tool.snapOpt?tool.snapOpt():{};return snapAt(x,y,o)}
-cv.addEventListener('pointerdown',e=>{cv.focus({preventScroll:true});hideCtx();closeMenus();const[x,y]=rel(e);ptr.set(e.pointerId,{x,y});try{cv.setPointerCapture(e.pointerId)}catch(_){}
- if(ptr.size===2){if(down&&down.started&&performance.now()-down.t<450&&tool.cancel)tool.cancel();if(tool.s){if(tool.s.hit&&!sel.ids.has(tool.s.hit.id))selectOnly(tool.s.hit.id);tool.s=null}down=null;const[a,b]=[...ptr.values()];gest={d:Math.hypot(a.x-b.x,a.y-b.y),cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,ang:Math.atan2(b.y-a.y,b.x-a.x),tw:0};return}
+cv.addEventListener('pointerdown',e=>{lastPT=e.pointerType;cv.focus({preventScroll:true});hideCtx();closeMenus();const[x,y]=rel(e);ptr.set(e.pointerId,{x,y});try{cv.setPointerCapture(e.pointerId)}catch(_){}
+ if(ptr.size===2){if(down&&down.started&&performance.now()-down.t<450&&tool.cancel)tool.cancel();if(tool.drg){M=JSON.parse(tool.drg.cp);tool.drg=null;rebuildAll()}if(tool.s){if(tool.s.hit&&!sel.ids.has(tool.s.hit.id))selectOnly(tool.s.hit.id);tool.s=null}down=null;const[a,b]=[...ptr.values()];gest={d:Math.hypot(a.x-b.x,a.y-b.y),cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,ang:Math.atan2(b.y-a.y,b.x-a.x),tw:0};return}
  if(ptr.size>2)return;
  if(e.button===1||e.button===2||(tool.nav&&e.button===0)){nav={b:e.button,x,y,sx:x,sy:y,shift:e.shiftKey};if(e.button===2)ctxDown={x,y};cv.style.cursor='grabbing';e.preventDefault();return}
  if(e.button!==0)return;const s=snapFor(x,y);
@@ -755,7 +772,7 @@ cv.addEventListener('pointerdown',e=>{cv.focus({preventScroll:true});hideCtx();c
 cv.addEventListener('pointermove',e=>{const[x,y]=rel(e);const p=ptr.get(e.pointerId);const dx=p?x-p.x:0,dy=p?y-p.y:0;if(p){p.x=x;p.y=y}
  if(gest&&ptr.size===2){const[a,b]=[...ptr.values()];const d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;const an=Math.atan2(b.y-a.y,b.x-a.x);let da=an-gest.ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;gest.tw+=da;
   if(selObjs().length&&!tool.active){if(rg||Math.abs(gest.tw)>.1){if(!rg)rgStart();rgApply(-gest.tw)}}else C.th+=da;
-  if(d>0&&gest.d>0)zoomAt(cx,cy,gest.d/d);pan(cx-gest.cx,cy-gest.cy);Object.assign(gest,{d,cx,cy,ang:an});return}
+  if(d>0&&gest.d>0)zoomAt(cx,cy,gest.d/d);if(!rg)orbit(cx-gest.cx,cy-gest.cy);Object.assign(gest,{d,cx,cy,ang:an});return}
  if(nav){const ddx=x-nav.x,ddy=y-nav.y;nav.x=x;nav.y=y;if(ctxDown&&Math.hypot(x-ctxDown.x,y-ctxDown.y)>4)ctxDown=null;
   if(nav.b===0)tool.nav(ddx,ddy);else if(nav.b===1&&!nav.shift)orbit(ddx,ddy);else pan(ddx,ddy);return}
  if(tool.drag&&tool.s){tool.drag(e,x,y,dx,dy);return}
@@ -824,6 +841,7 @@ function act(a,el){closeMenus();hideCtx();
  case 'showall':checkpoint();M.objs.forEach(o=>o.hid=false);M.tags.forEach(t=>t.vis=true);afterChange();break;
  case 'zext':zext();break;
  case 'fs':toggleFs();break;
+ case 'release':grabbed=false;clearSel();break;
  case 'rotl90':rotSel(90);break;case 'rotr90':rotSel(-90);break;case 'rotl15':rotSel(15);break;case 'rotr15':rotSel(-15);break;
  case 'zsel':fitBox(bboxOf(objs.length?objs:M.objs.filter(visible)));break;
  case 'proj':C.ortho=!C.ortho;updCam();break;
@@ -944,7 +962,8 @@ function renderOpt(){const t=tool,k=toolKey;let h=`<b>${t.name}</b>`;
  if(k==='stair'){const st=S.st;h+=`<span class="mut">Escalones</span><input id="o-sn" type="number" min="1" max="60" value="${Math.round(st.n)}"><span class="mut">Huella</span><input id="o-sa" value="${fnum(st.a)}"><span class="mut">Contrahuella</span><input id="o-sb" value="${fnum(st.b)}"><span class="mut">Ancho</span><input id="o-sw" value="${fnum(st.w)}"><span class="mut">${M.unit}</span><label class="mut"><input type="checkbox" id="o-sd" ${st.dims?'checked':''}> Cotas</label>`}
  if(k==='push')h+=`<span class="mut">Última: ${fmt(t.last)} · doble clic repite</span>`;
  if(k==='paint'){const m=M.mats.find(x=>x.id===S.mat);h+=`<span class="sw" style="background:${m?esc(m.c):'#f2f0ea'}"></span><span>${m?esc(m.n):'Predeterminado'}</span><button class="bt" data-tab="mat">Cambiar</button>`}
- if(k==='select'&&(sel.ids.size||sel.face))h+=`<span class="mut">${sel.face?'1 cara':sel.ids.size+' objeto(s)'}</span>${sel.ids.size?'<span class="seg"><button data-a="rotl90" title="Girar 90° a la izquierda">↺ 90°</button><button data-a="rotl15">↺ 15°</button><button data-a="rotr15">↻ 15°</button><button data-a="rotr90" title="Girar 90° a la derecha">↻ 90°</button></span>':''}<button class="bt" data-a="del">Borrar</button><button class="bt" data-a="dup">Duplicar</button>`;
+ if(k==='select'&&grabbed&&selObjs().length)h+=`<span style="color:#a8801f;font-weight:700">Agarrado: ${esc(selObjs()[0].n)}</span><button class="bt" data-a="release">Soltar</button>`;
+ if(k==='select'&&(sel.ids.size||sel.face))h+=`<span class="mut">${grabbed?'':sel.face?'1 cara':sel.ids.size+' objeto(s)'}</span>${sel.ids.size?'<span class="seg"><button data-a="rotl90" title="Girar 90° a la izquierda">↺ 90°</button><button data-a="rotl15">↺ 15°</button><button data-a="rotr15">↻ 15°</button><button data-a="rotr90" title="Girar 90° a la derecha">↻ 90°</button></span>':''}<button class="bt" data-a="del">Borrar</button><button class="bt" data-a="dup">Duplicar</button>`;
  $('#opt').innerHTML=h}
 $('#opt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ax!==undefined){tool.lock=b.dataset.ax||null;renderOpt()}
  if(b.dataset.copy!==undefined){tool.copy=b.dataset.copy==='1';renderOpt()}if(b.dataset.ortho!==undefined){S.ortho=b.dataset.ortho==='1';renderOpt()}if(b.dataset.tab){S.tab=b.dataset.tab;$('#panel').classList.add('open');renderPanel()}});
@@ -969,7 +988,7 @@ function renderPanel(){$('#tabs').innerHTML=TABS.map(([k,n])=>`<button data-tab=
   else if(objs.length>1){const b=bboxOf(objs),sz=b.getSize(new V3());P.innerHTML=`<h3>${objs.length} objetos</h3><p class="stat">Conjunto: <b>${fmt(sz.x)} × ${fmt(sz.z)} × ${fmt(sz.y)}</b></p><div class="row"><button class="bt pri" data-a="merge">Unir en un objeto</button><button class="bt" data-a="dup">Duplicar</button><button class="bt" data-a="hide">Ocultar</button><button class="bt" data-a="del">Borrar</button></div>`}
   else{const nf=M.objs.reduce((a,o)=>a+o.f.length,0);P.innerHTML=`<h3>Modelo</h3><p class="stat">Objetos <b>${M.objs.length}</b> · Caras <b>${nf}</b> · Cotas <b>${M.dims.length}</b></p>
    <h4>Cómo se trabaja</h4><p class="stat">1. Dibuja un <b>Rectángulo (R)</b> en el suelo o sobre una cara.<br>2. Dale volumen con <b>Empujar/Tirar (P)</b>.<br>3. Escribe medidas exactas y Enter (ej. <b>120;60</b>).<br>4. Dibuja sobre una cara y empuja hacia adentro para hacer huecos.<br>5. <b>Mover (M)</b> + Ctrl copia; luego escribe <b>4x</b> para una matriz.</p>
-   <h4>Ratón y táctil</h4><p class="stat">Rueda: zoom · Botón central: orbitar · Mayús+central o clic derecho arrastrando: desplazar.<br>Táctil: un dedo gira la vista · dos dedos: zoom y desplazar · gira dos dedos sobre un objeto seleccionado para rotarlo.</p>`}}
+   <h4>Ratón y táctil</h4><p class="stat">Rueda: zoom · Botón central: orbitar · Mayús+central o clic derecho arrastrando: desplazar.<br>Táctil: un dedo mueve la escena · dos dedos deslizando giran e inclinan la vista · pellizca para zoom · doble toque en un objeto lo agarra para arrastrarlo · gira dos dedos con un objeto seleccionado para rotarlo.</p>`}}
  if(S.tab==='mat'){const cur=M.mats.find(m=>m.id===S.mat);
   P.innerHTML=`<h3>Materiales</h3><div class="mats"><button data-mat="" class="${S.mat?'':'on'}"><i style="background:#f2f0ea"></i>Predet.</button>${M.mats.map(m=>`<button data-mat="${m.id}" class="${S.mat===m.id?'on':''}"><i style="background:${esc(m.c)};opacity:${m.a??1}"></i>${esc(m.n)}</button>`).join('')}</div>
   ${cur?`<h4>Editar «${esc(cur.n)}»</h4><div class="g2"><label>Nombre<input data-k="mname" value="${esc(cur.n)}"></label><label>Color<input type="color" data-k="mcol" value="${esc(cur.c)}" style="display:block;width:100%;height:34px;margin-top:3px"></label></div><label>Opacidad<input type="range" min="0.1" max="1" step="0.05" data-k="mop" value="${cur.a??1}"></label>`:''}
