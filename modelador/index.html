@@ -359,7 +359,7 @@ for(const k of ['x','y','z']){const a=AX[k];
  const g2=new T.BufferGeometry().setFromPoints([new V3(),a.clone().multiplyScalar(-60)]);const l2=new T.Line(g2,new T.LineDashedMaterial({color:AXC[k],dashSize:.1,gapSize:.08,transparent:true,opacity:.6}));l2.computeLineDistances();axes.add(l2)}
 const root=new T.Group(),selG=new T.Group(),hovG=new T.Group(),tmp=new T.Group(),dimG=new T.Group(),secG=new T.Group();scene.add(root,selG,hovG,tmp,dimG,secG);
 const persp=new T.PerspectiveCamera(35,1,0.01,5000),ortho=new T.OrthographicCamera(-1,1,1,-1,-5000,5000);let camera=persp;
-const S={lineLen:true,ortho:true,st:{type:'recta',n:5,n2:4,turn:'der',a:.30,b:.17,w:1,dims:true},style:'shaded',edges:true,axes:true,grid:true,shadows:false,hour:14,sec:{on:false,ax:'y',t:.5,flip:false},mat:'m2',tab:'ent'};
+const S={lineLen:true,ortho:true,st:{type:'recta',n:5,n2:4,turn:'der',a:.30,b:.17,w:1,dims:false},style:'shaded',edges:true,axes:true,grid:true,shadows:false,hour:14,sec:{on:false,ax:'y',t:.5,flip:false},mat:'m2',tab:'ent'};
 const clips=[];
 let mc={};
 function frontMat(mid){const k=(mid||'')+S.style;if(mc[k])return mc[k];
