@@ -763,10 +763,13 @@ const ptr=new Map();let nav=null,down=null,gest=null,lastMove=null,ctxDown=null;
 const rel=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 function snapFor(x,y){const o=tool.snapOpt?tool.snapOpt():{};return snapAt(x,y,o)}
 cv.addEventListener('pointerdown',e=>{lastPT=e.pointerType;cv.focus({preventScroll:true});hideCtx();closeMenus();const[x,y]=rel(e);ptr.set(e.pointerId,{x,y});try{cv.setPointerCapture(e.pointerId)}catch(_){}
- if(ptr.size===2){if(down&&down.started&&performance.now()-down.t<450&&tool.cancel)tool.cancel();if(tool.drg){M=JSON.parse(tool.drg.cp);tool.drg=null;rebuildAll()}if(tool.s){if(tool.s.hit&&!sel.ids.has(tool.s.hit.id))selectOnly(tool.s.hit.id);tool.s=null}down=null;const[a,b]=[...ptr.values()];gest={d:Math.hypot(a.x-b.x,a.y-b.y),cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,ang:Math.atan2(b.y-a.y,b.x-a.x),tw:0};return}
+ if(ptr.size===2){if(down&&down.started&&performance.now()-down.t<450&&tool.cancel)tool.cancel();tdef=null;if(tool.drg){M=JSON.parse(tool.drg.cp);tool.drg=null;rebuildAll()}if(tool.s){if(tool.s.hit&&!sel.ids.has(tool.s.hit.id))selectOnly(tool.s.hit.id);tool.s=null}down=null;const[a,b]=[...ptr.values()];gest={d:Math.hypot(a.x-b.x,a.y-b.y),cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,ang:Math.atan2(b.y-a.y,b.x-a.x),tw:0};return}
  if(ptr.size>2)return;
  if(e.button===1||e.button===2||(tool.nav&&e.button===0)){nav={b:e.button,x,y,sx:x,sy:y,shift:e.shiftKey};if(e.button===2)ctxDown={x,y};cv.style.cursor='grabbing';e.preventDefault();return}
  if(e.button!==0)return;const s=snapFor(x,y);
+ if(e.pointerType==='touch'&&!tool.down&&!tool.nav){const k=toolKey,hit=s&&s.hit;
+  const acts=(k==='push'||k==='offset')&&(tool.active||hit)||k==='move'&&(tool.active||hit||sel.ids.size||sel.face);
+  if(!acts){tdef={x,y,sx:x,sy:y,pan:false};return}}
  if(tool.down){tool.down(e,s,x,y);down={x,y,t:performance.now()};return}
  const was=!!tool.active;tool.click(s,x,y,e);down={x,y,t:performance.now(),started:!was&&!!tool.active}});
 cv.addEventListener('pointermove',e=>{const[x,y]=rel(e);const p=ptr.get(e.pointerId);const dx=p?x-p.x:0,dy=p?y-p.y:0;if(p){p.x=x;p.y=y}
@@ -775,6 +778,7 @@ cv.addEventListener('pointermove',e=>{const[x,y]=rel(e);const p=ptr.get(e.pointe
   if(d>0&&gest.d>0)zoomAt(cx,cy,gest.d/d);if(!rg)orbit(cx-gest.cx,cy-gest.cy);Object.assign(gest,{d,cx,cy,ang:an});return}
  if(nav){const ddx=x-nav.x,ddy=y-nav.y;nav.x=x;nav.y=y;if(ctxDown&&Math.hypot(x-ctxDown.x,y-ctxDown.y)>4)ctxDown=null;
   if(nav.b===0)tool.nav(ddx,ddy);else if(nav.b===1&&!nav.shift)orbit(ddx,ddy);else pan(ddx,ddy);return}
+ if(tdef){if(!tdef.pan&&Math.hypot(x-tdef.sx,y-tdef.sy)>10)tdef.pan=true;if(tdef.pan){pan(x-tdef.x,y-tdef.y);showSnap(null)}tdef.x=x;tdef.y=y;return}
  if(tool.drag&&tool.s){tool.drag(e,x,y,dx,dy);return}
  lastMove={x,y};if(!moveQ){moveQ=true;requestAnimationFrame(()=>{moveQ=false;if(!lastMove)return;const s=snapFor(lastMove.x,lastMove.y);tool.move&&tool.move(s,lastMove.x,lastMove.y)})}});
 let moveQ=false;
@@ -785,7 +789,9 @@ function rgApply(a){let deg=a*180/Math.PI;const sn=Math.round(deg/15)*15;if(Math
  applyItems(rg.it,p=>p.sub(c).applyQuaternion(q).add(c));$('#vcbl').textContent='Ángulo';vcb.value=deg.toFixed(0)+'°'}
 function rgEnd(){const r=rg;rg=null;if(Math.abs(r.a)>.01){pushUndo(r.cp);afterChange();toast('Girado '+r.a.toFixed(0)+'°')}else rebuildAll();setVCB(tool.vl,'')}
 function rotSel(deg){if(!selObjs().length)return toast('Selecciona un objeto');rgStart();rg.a=0;const q=new T.Quaternion().setFromAxisAngle(AX.y,deg*Math.PI/180),c=rg.c;applyItems(rg.it,p=>p.sub(c).applyQuaternion(q).add(c));rg.a=deg;rgEnd()}
+let tdef=null;
 function endPtr(e){const[x,y]=rel(e);const had=ptr.has(e.pointerId);ptr.delete(e.pointerId);if(ptr.size<2){gest=null;if(rg)rgEnd()}if(!had)return;
+ if(tdef){const t=tdef;tdef=null;if(!t.pan&&e.type==='pointerup'&&!ptr.size){const s=snapFor(t.sx,t.sy);if(tool.active&&tool.move)tool.move(s,t.sx,t.sy);tool.click(s,t.sx,t.sy,e)}return}
  if(nav){const n=nav;nav=null;cv.style.cursor=toolKey==='select'?'default':tool.nav?'grab':'crosshair';if(n.b===2&&ctxDown){ctxDown=null;openCtx(e.clientX,e.clientY,x,y)}return}
  if(tool.up&&tool.s){tool.up(e,x,y);down=null;return}
  if(down&&e.type==='pointerup'&&Math.hypot(x-down.x,y-down.y)>8&&tool.active){const s=snapFor(x,y);tool.move&&tool.move(s,x,y);tool.click(s,x,y,e)}down=null}
@@ -988,7 +994,7 @@ function renderPanel(){$('#tabs').innerHTML=TABS.map(([k,n])=>`<button data-tab=
   else if(objs.length>1){const b=bboxOf(objs),sz=b.getSize(new V3());P.innerHTML=`<h3>${objs.length} objetos</h3><p class="stat">Conjunto: <b>${fmt(sz.x)} × ${fmt(sz.z)} × ${fmt(sz.y)}</b></p><div class="row"><button class="bt pri" data-a="merge">Unir en un objeto</button><button class="bt" data-a="dup">Duplicar</button><button class="bt" data-a="hide">Ocultar</button><button class="bt" data-a="del">Borrar</button></div>`}
   else{const nf=M.objs.reduce((a,o)=>a+o.f.length,0);P.innerHTML=`<h3>Modelo</h3><p class="stat">Objetos <b>${M.objs.length}</b> · Caras <b>${nf}</b> · Cotas <b>${M.dims.length}</b></p>
    <h4>Cómo se trabaja</h4><p class="stat">1. Dibuja un <b>Rectángulo (R)</b> en el suelo o sobre una cara.<br>2. Dale volumen con <b>Empujar/Tirar (P)</b>.<br>3. Escribe medidas exactas y Enter (ej. <b>120;60</b>).<br>4. Dibuja sobre una cara y empuja hacia adentro para hacer huecos.<br>5. <b>Mover (M)</b> + Ctrl copia; luego escribe <b>4x</b> para una matriz.</p>
-   <h4>Ratón y táctil</h4><p class="stat">Rueda: zoom · Botón central: orbitar · Mayús+central o clic derecho arrastrando: desplazar.<br>Táctil: un dedo mueve la escena · dos dedos deslizando giran e inclinan la vista · pellizca para zoom · doble toque en un objeto lo agarra para arrastrarlo · gira dos dedos con un objeto seleccionado para rotarlo.</p>`}}
+   <h4>Ratón y táctil</h4><p class="stat">Rueda: zoom · Botón central: orbitar · Mayús+central o clic derecho arrastrando: desplazar.<br>Táctil: un toque usa la herramienta · un dedo arrastrando mueve la escena (con cualquier herramienta) · dos dedos deslizando giran e inclinan la vista · pellizca para zoom · doble toque en un objeto lo agarra para arrastrarlo · gira dos dedos con un objeto seleccionado para rotarlo.</p>`}}
  if(S.tab==='mat'){const cur=M.mats.find(m=>m.id===S.mat);
   P.innerHTML=`<h3>Materiales</h3><div class="mats"><button data-mat="" class="${S.mat?'':'on'}"><i style="background:#f2f0ea"></i>Predet.</button>${M.mats.map(m=>`<button data-mat="${m.id}" class="${S.mat===m.id?'on':''}"><i style="background:${esc(m.c)};opacity:${m.a??1}"></i>${esc(m.n)}</button>`).join('')}</div>
   ${cur?`<h4>Editar «${esc(cur.n)}»</h4><div class="g2"><label>Nombre<input data-k="mname" value="${esc(cur.n)}"></label><label>Color<input type="color" data-k="mcol" value="${esc(cur.c)}" style="display:block;width:100%;height:34px;margin-top:3px"></label></div><label>Opacidad<input type="range" min="0.1" max="1" step="0.05" data-k="mop" value="${cur.a??1}"></label>`:''}
