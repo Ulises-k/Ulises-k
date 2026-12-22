@@ -36,9 +36,10 @@ def crear_asr():
     return sherpa_onnx.OfflineRecognizer.from_nemo_ctc(model=f"{d}/{m}", tokens=f"{d}/tokens.txt", num_threads=4)
 
 def oir(asr, x, sr):
-    s = asr.create_stream(); s.accept_waveform(sr, x); asr.decode_stream(s)
+    s = asr.create_stream(); s.accept_waveform(sr, np.concatenate([np.zeros(sr // 2, np.float32), x, np.zeros(sr // 2, np.float32)])); asr.decode_stream(s)
     pal = []
     for tok, t in zip(s.result.tokens, s.result.timestamps):
+        t = max(0.0, t - .5)  # silencio añadido al inicio
         if tok[0] in " ▁" or not pal: pal.append([tok.strip(" ▁"), t])
         else: pal[-1][1:] = [pal[-1][1]]; pal[-1][0] += tok
     return [p for p in pal if norm(p[0])]
@@ -103,7 +104,7 @@ def main(carpeta):
     t0, escenas, voz, efx = 0.0, [], [], []
     for e in g["escenas"]:
         a = tts.generate(e["texto"], sid=0, speed=g.get("velocidad", 1.0)); x = np.array(a.samples, dtype=np.float32)
-        act = np.where(np.abs(x) > .012)[0]; x = x[max(0, act[0]-400): act[-1]+1600]
+        act = np.where(np.abs(x) > .01 * np.abs(x).max())[0]; x = x[max(0, act[0]-500): act[-1]+1800]
         dv = len(x) / a.sample_rate; oidas = oir(asr, x, a.sample_rate); pal = e["texto"].split()
         ini = tiempos(pal, oidas, dv); dur = dv + e.get("pausa", .16)
         print(f"{t0:6.2f}s {e['id']:8} oído: {' '.join(p[0] for p in oidas)}")
