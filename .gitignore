@@ -1,2 +1,7 @@
 # APK compilados (se publican en GitHub Releases)
 *.apk
+
+# Reels: archivos generados y modelos de voz
+reels/.modelos/
+reels/videos/*/salida/
+__pycache__/
