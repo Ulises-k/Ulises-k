@@ -1,0 +1,17 @@
+{
+  "titulo": "Calidades del acero inoxidable: 201, 304 y 316",
+  "voz": "es_MX-ald-medium",
+  "velocidad": 1.25,
+  "decir": {"201": "doscientos uno", "304": "trescientos cuatro", "316": "trescientos dieciséis"},
+  "escenas": [
+    {"id": "gancho", "color": "#7a3a14", "texto": "¿Sabías que uno de estos tubos se va a oxidar primero?", "clave": ["oxidar"], "sfx": [["whoosh", "inicio", 0], ["sello", "oxidar", 0]]},
+    {"id": "iguales", "color": "#3f5b78", "texto": "Se ven iguales, y los tres son acero inoxidable.", "clave": ["iguales"], "sfx": [["ding", "iguales", 0], ["sello", "inoxidable", 0]]},
+    {"id": "g201", "color": "#8f2f12", "texto": "El 201 es el más barato: tiene menos níquel y se mancha antes.", "clave": ["201", "mancha"], "sfx": [["golpe", "201", 0], ["sello", "mancha", 0]]},
+    {"id": "g304", "color": "#12609a", "texto": "El 304 lleva más níquel: es muy bueno para tu casa.", "clave": ["304"], "sfx": [["golpe", "304", 0], ["subida", "níquel", -0.3], ["ding", "casa", 0]]},
+    {"id": "g316", "color": "#0f6f6a", "texto": "El 316 lleva molibdeno: resiste mejor la sal del mar.", "clave": ["316", "mar"], "sfx": [["golpe", "316", 0], ["aire", "resiste", 0]]},
+    {"id": "iman", "color": "#7a1c2a", "texto": "¿Y el imán? No sirve para distinguir el 201 del 304.", "clave": ["imán"], "sfx": [["whoosh", "inicio", 0], ["sello", "sirve", 0]]},
+    {"id": "papel", "color": "#5a2a8f", "texto": "Mejor pide el grado por escrito en tu cotización.", "clave": ["escrito"], "sfx": [["whoosh", "inicio", 0], ["ding", "escrito", 0]]},
+    {"id": "gradas", "color": "#17565c", "texto": "En Mauli trabajamos con acero 304.", "clave": ["304"], "sfx": [["subida", "inicio", 0], ["ding", "304", 0]]},
+    {"id": "cierre", "color": "#9a6d12", "texto": "¿Quieres tu pasamanos? Escríbeme Mauli por mensaje directo.", "clave": ["Mauli"], "pausa": 1.8, "sfx": [["whoosh", "inicio", 0], ["tic", "Mauli", 0], ["ding", "directo", 0]]}
+  ]
+}

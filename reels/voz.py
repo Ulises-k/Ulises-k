@@ -103,11 +103,20 @@ def main(carpeta):
     os.makedirs(f"{carpeta}/salida", exist_ok=True)
     t0, escenas, voz, efx = 0.0, [], [], []
     for e in g["escenas"]:
-        a = tts.generate(e["texto"], sid=0, speed=g.get("velocidad", 1.0)); x = np.array(a.samples, dtype=np.float32)
-        act = np.where(np.abs(x) > .01 * np.abs(x).max())[0]; x = x[max(0, act[0]-500): act[-1]+1800]
-        dv = len(x) / a.sample_rate; oidas = oir(asr, x, a.sample_rate); pal = e["texto"].split()
-        ini = tiempos(pal, oidas, dv); dur = dv + e.get("pausa", .16)
-        print(f"{t0:6.2f}s {e['id']:8} oído: {' '.join(p[0] for p in oidas)}")
+        pal = e["texto"].split(); decir = g.get("decir", {})  # "decir": cómo se pronuncia una palabra
+        dichas = [re.sub(r"\w+", lambda m: decir.get(m[0], m[0]), p, count=1).split() for p in pal]
+        frase = " ".join(" ".join(d) for d in dichas); mejor = None
+        for _ in range(g.get("tomas", 8)):  # la voz varía en cada toma: se queda la que mejor se entiende
+            a = tts.generate(frase, sid=0, speed=g.get("velocidad", 1.0)); x = np.array(a.samples, dtype=np.float32)
+            act = np.where(np.abs(x) > .01 * np.abs(x).max())[0]; x = x[max(0, act[0]-500): act[-1]+1800]
+            oidas = oir(asr, x, a.sample_rate)
+            nota = SequenceMatcher(None, norm(frase), norm("".join(p[0] for p in oidas)), False).ratio()
+            if mejor is None or nota > mejor[0]: mejor = (nota, x, oidas)
+            if nota == 1: break
+        nota, x, oidas = mejor; dv = len(x) / a.sample_rate
+        todos = tiempos([w for d in dichas for w in d], oidas, dv); pos = np.cumsum([0] + [len(d) for d in dichas])
+        ini = [todos[k] for k in pos[:-1]]; dur = dv + e.get("pausa", .16)
+        print(f"{t0:6.2f}s {e['id']:8} {nota:.0%} oído: {' '.join(p[0] for p in oidas)}")
         claves = {norm(c) for c in e.get("clave", [])}
         escenas.append({"id": e["id"], "color": e["color"], "ini": t0, "dur": dur,
                         "palabras": [{"t": p, "ini": round(i, 3), "clave": norm(p) in claves} for p, i in zip(pal, ini)]})

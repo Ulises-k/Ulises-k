@@ -22,4 +22,6 @@ El MP4 queda en `videos/<nombre>/salida/`. Requiere ffmpeg y Playwright con Chro
 - Números grandes, sellos y comparaciones.
 - Cierre: "Escríbeme MAULI por mensaje directo".
 
+`piezas.js` guarda lo que se repite (vidrio, gradas, cierre). En el guion, `decir` corrige la pronunciación y `tomas` cuántas voces prueba por frase.
+
 Efectos y música se sintetizan en `voz.py`. Fuente Figtree (OFL).

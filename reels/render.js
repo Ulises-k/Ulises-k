@@ -8,7 +8,7 @@ const html = `<style>${fuentes}body{margin:0}</style><canvas id=c width=1080 hei
   const nav = await chromium.launch(), N = Math.min(4, os.cpus().length);
   const abrir = async () => {
     const p = await nav.newPage(); p.on("pageerror", (e) => { console.error(e); process.exit(1); });
-    await p.setContent(html); await p.addScriptTag({ path: path.join(__dirname, "motor.js") }); await p.addScriptTag({ path: path.join(dir, "escenas.js") });
+    await p.setContent(html); await p.addScriptTag({ path: path.join(__dirname, "motor.js") }); await p.addScriptTag({ path: path.join(__dirname, "piezas.js") }); await p.addScriptTag({ path: path.join(dir, "escenas.js") });
     await p.evaluate(async ([d, logo]) => { D = d; await Promise.all([500, 800, 900].map((w) => document.fonts.load(`${w} 40px Figtree`))); const i = new Image(); i.src = "data:image/png;base64," + logo; await i.decode(); IMG.logo = i; }, [D, b64(path.join(__dirname, "../assets/logo.png"))]);
     return p;
   };
