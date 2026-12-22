@@ -19,7 +19,7 @@ function tubo(x, y, w, h, o = {}) { // tubo pulido centrado; oxido de 0 a 1
 const TX = [230, 540, 850];
 ESCENAS.gancho = (p, at) => {
   const t = at("oxidar"), foco = t < 0 ? Math.floor(p * 5) % 3 : 0;
-  TX.forEach((x, i) => { const y = 1020 + (1 - pop((p + .25 - i * .06) / .35)) * 260, m = i === 0 && t > 0 ? Math.sin(t * 60) * 9 * Math.exp(-t * 7) : 0; if (i === foco) luz(x, 1020, 420, t < 0 ? "rgba(255,190,90,.65)" : "rgba(255,90,30,.8)"); tubo(x + m, y, 190, 640, { oxido: i === 0 ? cl(t / .9) : 0 }); if (t < 0) texto("?", x, y, 170, "#17212b", 900); });
+  TX.forEach((x, i) => { const y = 1020, m = i === 0 && t > 0 ? Math.sin(t * 60) * 9 * Math.exp(-t * 7) : 0; if (i === foco) luz(x, 1020, 420, t < 0 ? "rgba(255,190,90,.65)" : "rgba(255,90,30,.8)"); tubo(x + m, y, 190, 640, { oxido: i === 0 ? cl(t / .9) : 0 }); if (t < 0) texto("?", x, y, 170, "#17212b", 900); });
   onda(TX[0], 1020, t, "255,140,70", 420); sello("ÓXIDO", 250, 1480, "#ff7a3d", t - .2, 76);
 };
 ESCENAS.iguales = (p, at) => { luz(CX, 1000, 700, "rgba(120,170,220,.5)"); TX.forEach((x, i) => tubo(x, 1000, 190, 640, { barrido: (p - .15 - i * .16) / .6 })); if (at("iguales") > 0) [385, 695].forEach((x) => con({ x, y: 1000, s: pop((at("iguales")) / .3) }, () => { caja(-46, -46, 92, 92, 46, "#0b1119", "#fff", 5); texto("=", 0, 0, 78); })); sello("INOXIDABLE", CX, 1470, "#9fd0ff", at("inoxidable"), 110); };
@@ -47,7 +47,7 @@ ESCENAS.g316 = (p, at) => {
   sello("RESISTE MEJOR", 340, 1270, "#4fe3d0", at("sal"), 58);
 };
 ESCENAS.iman = (p, at) => {
-  const t = at("sirve"), y = 760 + 34 * Math.sin(p * 5) - 330 * (1 - sale((p + .1) / .4));
+  const t = at("tampoco"), y = 760 + 34 * Math.sin(p * 5) - 330 * (1 - sale((p + .1) / .4));
   luz(CX, 800, 560, "rgba(255,70,70,.45)");
   [["201", 270], ["304", 810]].forEach(([n, x]) => { tubo(x, 1220, 230, 440, {}); etiqueta(n, x, 1500, "#fff", p / .3, 58); });
   con({ x: CX, y, r: Math.sin(p * 2.6) * .12 }, () => { // herradura hacia abajo
@@ -55,7 +55,7 @@ ESCENAS.iman = (p, at) => {
     g.shadowColor = "rgba(0,0,0,.6)"; g.shadowBlur = 40; arco("#d92b2b", 90, Math.PI, 0); g.shadowBlur = 0; for (const x of [-180, 90]) { caja(x, -2, 90, 100, 0, "#d92b2b"); caja(x, 98, 90, 62, 0, grad(x, 0, x + 90, 0, "#aab4bd", "#fff", "#8a95a0")); } g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 12; g.beginPath(); g.arc(0, 0, 155, Math.PI * 1.1, Math.PI * 1.6); g.stroke();
   });
   if (t < 0) for (let i = 0; i < 3; i++) { const f = (p * 1.6 + i / 3) % 1; g.strokeStyle = `rgba(255,255,255,${.6 * (1 - f)})`; g.lineWidth = 6; for (const s of [-1, 1]) { g.beginPath(); g.arc(CX + s * 135, y + 165, 30 + 90 * f, .3, Math.PI - .3); g.stroke(); } }
-  equis(CX, 800, 165, t); if (at("distinguir") > 0) con({ x: CX, y: 1220, s: pop(at("distinguir") / .3) }, () => texto("¿?", 0, 0, 150, "#ffc93c", 900));
+  equis(CX, 800, 165, t); if (at("distingue") > 0) con({ x: CX, y: 1220, s: pop(at("distingue") / .3) }, () => texto("¿?", 0, 0, 150, "#ffc93c", 900));
 };
 ESCENAS.papel = (p, at) => {
   const t = at("escrito"), k = pop((p + .05) / .4); luz(CX, 1020, 640, "rgba(150,90,255,.5)");
@@ -67,12 +67,14 @@ ESCENAS.papel = (p, at) => {
   });
 };
 const gradasBase = ESCENAS.gradas; ESCENAS.gradas = (p, at) => { gradasBase(p * 1.25); sello("304", 330, 780, "#ffc93c", at("304"), 120); };
-ESCENAS.guardar = (p, at) => {
-  const t = at("guarda"), k = sale(t / .4); luz(CX, 1000, 680, "rgba(90,140,255,.5)");
-  ["201", "304", "316"].forEach((n, i) => con({ x: TX[i], y: 1000 - 60 * k, s: pop((p + .1 - i * .07) / .35) * (1 - .12 * k), a: 1 - .72 * k }, () => { tubo(0, 0, 190, 600, { oxido: i ? 0 : .8 }); etiqueta(n, 0, 390, ["#ff8a4a", "#5cc4ff", "#4fe3d0"][i], 1, 58); }));
-  if (t < 0) texto("?", CX, 575 - 14 * Math.sin(p * 6), 150 * pop(at("cual") / .3) + 1, "#ffc93c", 900);
-  con({ x: CX, y: 980, s: pop(t / .35) * (1 + .03 * Math.sin(Math.max(0, t) * 5)) }, () => { // marcador de guardar
-    const f = cl((t - .15) / .25); g.beginPath(); g.moveTo(-120, -170); g.lineTo(120, -170); g.lineTo(120, 180); g.lineTo(0, 80); g.lineTo(-120, 180); g.closePath(); g.lineJoin = "round";
-    g.shadowColor = "rgba(255,255,255,.5)"; g.shadowBlur = 40; g.fillStyle = `rgba(255,255,255,${.12 + .88 * f})`; g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 20; g.stroke();
-  }); onda(CX, 980, t - .15, "255,255,255", 480);
+ESCENAS.vuelta = (p, at, dur) => { // se tapan los números, se barajan y termina igual que el primer cuadro
+  const t = at("casa"), tapa = sale(t / .3), fin = dur - p, giros = [[0, 1], [1, 2], [0, 2], [0, 1]], T0 = .25, paso = Math.max(.12, (dur - (p - t) - T0 - .12) / giros.length);
+  const lugar = [0, 1, 2], pos = TX.map((x) => ({ x, y: 1020, z: 0 }));
+  giros.forEach(([a, b], n) => { const k = cl((t - T0 - n * paso) / (paso * .92)); if (k <= 0) return; const e = k * k * (3 - 2 * k), ia = lugar.indexOf(a), ib = lugar.indexOf(b), h = Math.sin(Math.PI * e);
+    pos[ia] = { x: lerp(TX[a], TX[b], e), y: 1020 + 90 * h, z: h }; pos[ib] = { x: lerp(TX[b], TX[a], e), y: 1020 - 90 * h, z: -h }; lugar[ia] = b; lugar[ib] = a; });
+  luz(lerp(CX, TX[0], cl(1 - fin / .3)), 1020, lerp(620, 420, cl(1 - fin / .3)), "rgba(255,190,90,.65)");
+  pos.map((q, i) => ({ ...q, i })).sort((a, b) => a.z - b.z).forEach(({ x, y, z, i }) => {
+    con({ x, y, s: 1 + .07 * z }, () => { tubo(0, 0, 190, 640, { oxido: i ? 0 : .8 * (1 - tapa) }); con({ s: pop((t - .05) / .3) }, () => texto("?", 0, 0, 170, "#17212b", 900)); });
+    if (tapa < 1) con({ x, y: 1440, a: 1 - tapa }, () => etiqueta(["201", "304", "316"][i], 0, 0, ["#ff8a4a", "#5cc4ff", "#4fe3d0"][i], p / .3, 58));
+  });
 };

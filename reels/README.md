@@ -15,12 +15,13 @@ El MP4 queda en `videos/<nombre>/salida/`. Requiere ffmpeg y Playwright con Chro
 `--fotos 1,5.2` saca imágenes de prueba en esos segundos. La primera vez se descargan los modelos de voz.
 
 ## Receta del estilo
-- Primeros 2 s: pregunta "¿Sabías que…?" y acción en pantalla.
+- Primeros 2 s: afirmación o pregunta que intriga, con acción en pantalla.
 - Una idea y un dibujo por frase. Cambio de escena cada 2 a 4 s.
 - Fondo oscuro con un color distinto por escena.
 - Palabra actual en blanco, anteriores en gris, palabra clave con marco.
 - Números grandes, sellos y comparaciones.
-- Cierre sutil: una pregunta y "guarda este video". Sin logo ni marca, salvo que se pida.
+- Cierre en bucle (`"bucle": true`): la última frase queda abierta y la completa la primera. El último dibujo es igual al primer cuadro.
+- Sin logo ni marca, salvo que se pida.
 
 `piezas.js` guarda lo que se repite (vidrio, gradas, cierre). En el guion, `decir` corrige la pronunciación y `tomas` cuántas voces prueba por frase.
 

@@ -45,12 +45,14 @@ function equis(x, y, r, t) { if (t < 0) return; const a = cl(t / .12), b = cl((t
 function visto(x, y, r, t) { if (t < 0) return; const a = cl(t / .1), b = cl((t - .1) / .15); g.strokeStyle = "#35d07f"; g.lineWidth = r * .32; g.lineCap = g.lineJoin = "round"; g.beginPath(); g.moveTo(x - r, y); g.lineTo(x - r + r * .7 * a, y + r * .7 * a); if (b > 0) g.lineTo(x - r * .3 + r * 1.4 * b, y + r * .7 - r * 1.6 * b); g.stroke(); }
 
 function fondo(color, t) {
+  // en bucle, cada movimiento completa vueltas enteras para que el final empalme con el inicio
+  const B = D.bucle, V2 = Math.PI * 2, vel = (v) => B ? V2 * Math.max(1, Math.round(v * D.dur / V2)) / D.dur : v, sube = (v) => B ? H * Math.max(1, Math.round(v * D.dur / H)) / D.dur : v;
   g.fillStyle = "#04060b"; g.fillRect(0, 0, W, H);
   const q = g.createRadialGradient(CX, CY, 60, CX, CY, 1150); q.addColorStop(0, color); q.addColorStop(1, "rgba(4,6,11,0)");
-  g.globalAlpha = .62 + .05 * Math.sin(t * 2); g.fillStyle = q; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
+  g.globalAlpha = .62 + .05 * Math.sin(t * vel(2)); g.fillStyle = q; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
   for (let i = 0; i < 46; i++) {
-    const x = (azar(i) * W + t * (azar(i + 90) - .5) * 50 + W) % W, y = (azar(i + 50) * H - t * (12 + 30 * azar(i + 7)) + H * 9) % H;
-    luz(x, y, 6 + 13 * azar(i + 20), "#fff", .2 + .4 * Math.abs(Math.sin(t * 1.3 + i)));
+    const x = (azar(i) * W + (B ? Math.sin(t * vel(.17)) * 6 : t) * (azar(i + 90) - .5) * 50 + W) % W, y = (azar(i + 50) * H - t * sube(12 + 30 * azar(i + 7)) + H * 9) % H;
+    luz(x, y, 6 + 13 * azar(i + 20), "#fff", .2 + .4 * Math.abs(Math.sin(t * vel(1.3) + i)));
   }
 }
 
@@ -90,7 +92,7 @@ function pintar(t) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; fondo(e.color, t);
   const k = i ? cl(p / TR) : 1;
   if (k < 1) { const a = D.escenas[i - 1]; capa(a, a.dur + p, { s: 1 + .35 * sale(k), a: 1 - k }); }
-  capa(e, p, { s: lerp(.82, 1, sale(k)) * (1 + .035 * p / e.dur), a: k });
+  capa(e, p, { s: lerp(.82, 1, sale(k)) * (1 + .035 * (D.bucle && i && i === D.escenas.length - 1 ? 1 - p / e.dur : p / e.dur)), a: k });
   // sombra arriba para que el texto siempre se lea
   g.fillStyle = grad(0, 0, 0, 560, "rgba(3,5,9,.75)", "rgba(3,5,9,0)"); g.fillRect(0, 0, W, 560);
   subtitulos(e, p);

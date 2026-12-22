@@ -80,11 +80,12 @@ def efecto(n):
     if n == "quiebre": t = T(1.2); return .4 * pings(1.2, 70, 2200, 9000, .5) + .35 * ruido(1.2, 1800, 12000) * np.exp(-t*14)
     raise SystemExit("Efecto desconocido: " + n)
 
-def musica(dur):
+def musica(dur, bucle=False):
     out = np.zeros(int(dur * SR) + SR); beat = 60 / 104
+    if bucle: beat = dur / (16 * max(1, round(dur / (16 * beat))))  # vueltas completas de acordes
     acordes = [(110, 130.8, 164.8), (87.3, 110, 130.8), (130.8, 164.8, 196), (98, 123.5, 146.8)]
     k = 0
-    while k * beat < dur:
+    while k * beat < dur - .01:
         i = int(k * beat * SR); ac = acordes[(k // 4) % 4]; t = T(beat)
         out[i:i+len(t)] += .5 * np.sin(2*np.pi*(48*t + 3*(1-np.exp(-t*35)))) * np.exp(-t*11)
         if k % 4 == 0:
@@ -95,7 +96,9 @@ def musica(dur):
             j = i + int(m * beat / 2 * SR); tt = T(.25)
             y = .13 * np.sin(2*np.pi*ac[(k*2+m) % 3]*4*tt) * np.exp(-tt*16); out[j:j+len(y)] += y[:max(0, len(out)-j)]
         k += 1
-    n = int(dur * SR); out = out[:n]; f = int(.8 * SR); out[-f:] *= np.linspace(1, 0, f); return out
+    n = int(dur * SR)
+    if bucle: out[:SR // 2] += out[n:n + SR // 2]; return out[:n]  # la cola suena al volver a empezar
+    out = out[:n]; f = int(.8 * SR); out[-f:] *= np.linspace(1, 0, f); return out
 
 def main(carpeta):
     g = json.load(open(f"{carpeta}/guion.json", encoding="utf-8"))
@@ -106,7 +109,7 @@ def main(carpeta):
         pal = e["texto"].split(); decir = g.get("decir", {})  # "decir": cómo se pronuncia una palabra
         dichas = [re.sub(r"\w+", lambda m: decir.get(m[0], m[0]), p, count=1).split() for p in pal]
         frase = " ".join(" ".join(d) for d in dichas); mejor = None
-        for _ in range(g.get("tomas", 8)):  # la voz varía en cada toma: se queda la que mejor se entiende
+        for _ in range(g.get("tomas", 14)):  # la voz varía en cada toma: se queda la que mejor se entiende
             a = tts.generate(frase, sid=0, speed=g.get("velocidad", 1.0)); x = np.array(a.samples, dtype=np.float32)
             act = np.where(np.abs(x) > .01 * np.abs(x).max())[0]; x = x[max(0, act[0]-500): act[-1]+1800]
             oidas = oir(asr, x, a.sample_rate)
@@ -131,9 +134,9 @@ def main(carpeta):
         for t, y in items:
             i = int(t*SR); y = y[:max(0, N-i)]; dst[i:i+len(y)] += y
     env = np.convolve(np.abs(v), np.ones(4410)/4410, "same"); duck = 1 - .55*np.clip(env*8, 0, 1)
-    mezcla = v + .5*s + .3*musica(t0)[:N]*duck
+    mezcla = v + .5*s + .3*musica(t0, g.get("bucle", False))[:N]*duck
     sf.write(f"{carpeta}/salida/audio.wav", mezcla/np.abs(mezcla).max()*.95, SR)
-    json.dump({"dur": t0, "escenas": escenas}, open(f"{carpeta}/salida/tiempos.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    json.dump({"dur": t0, "bucle": g.get("bucle", False), "escenas": escenas}, open(f"{carpeta}/salida/tiempos.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"Total {t0:.1f}s")
 
 if __name__ == "__main__": main(sys.argv[1].rstrip("/"))
