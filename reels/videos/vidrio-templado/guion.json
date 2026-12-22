@@ -1,10 +1,11 @@
 {
   "titulo": "Por qué el vidrio templado aguanta más",
-  "voz": "es_MX-claude-high",
-  "velocidad": 1.03,
+  "bucle": true,
+  "voz": "es_MX-ald-medium",
+  "velocidad": 1.25,
   "escenas": [
-    {"id": "golpe", "color": "#1d6f86", "texto": "¿Sabías que este vidrio aguanta más golpes que el de tu ventana?", "clave": ["golpes"],
-     "sfx": [["whoosh", "inicio", 0], ["golpe", "vidrio", 0], ["golpe", "golpes", 0]]},
+    {"id": "golpe", "color": "#1d6f86", "texto": "Este vidrio aguanta más golpes que el de tu ventana?", "clave": ["golpes"],
+     "sfx": [["golpe", "vidrio", 0], ["golpe", "golpes", 0]]},
     {"id": "nombre", "color": "#8a6414", "texto": "Se llama vidrio templado.", "clave": ["templado"], "sfx": [["sello", "templado", 0]]},
     {"id": "horno", "color": "#a13a12", "texto": "Lo calientan a más de 600 grados", "clave": ["600"], "sfx": [["fuego", "inicio", 0], ["ding", "600", 0.5]]},
     {"id": "aire", "color": "#12609a", "texto": "y lo enfrían de golpe con aire.", "clave": ["golpe"], "sfx": [["aire", "enfrían", 0]]},
@@ -12,8 +13,7 @@
     {"id": "romper", "color": "#7a1c2a", "texto": "¿Y si se rompe? No deja cuchillas: se hace granitos.", "clave": ["cuchillas", "granitos"],
      "sfx": [["quiebre", "rompe", 0], ["sello", "cuchillas", 0], ["quiebre", "granitos", 0]]},
     {"id": "borde", "color": "#8f1d1d", "texto": "Pero tiene un punto débil: el borde.", "clave": ["borde"], "sfx": [["sello", "borde", 0]]},
-    {"id": "gradas", "color": "#17565c", "texto": "En tus gradas va firme, con acero inoxidable.", "clave": ["firme"], "sfx": [["subida", "inicio", 0], ["ding", "inoxidable", 0.2]]},
-    {"id": "cierre", "color": "#9a6d12", "texto": "¿Lo quieres para tu casa? Escríbeme Mauli por mensaje directo.", "clave": ["Mauli"], "pausa": 1.8,
-     "sfx": [["whoosh", "inicio", 0], ["tic", "Mauli", 0], ["ding", "directo", 0]]}
+    {"id": "gradas", "color": "#17565c", "texto": "En las gradas va firme, con acero inoxidable.", "clave": ["firme"], "sfx": [["subida", "inicio", 0], ["ding", "inoxidable", 0.2]]},
+    {"id": "vuelta", "color": "#1d6f86", "texto": "¿Crees que todos los vidrios son iguales? Míralo de nuevo, porque...", "clave": ["iguales"], "pausa": 0.03, "sfx": [["whoosh", "inicio", 0], ["subida", "iguales", 0], ["ding", "nuevo", 0]]}
   ]
 }

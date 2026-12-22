@@ -14,7 +14,7 @@ const vaiven = (t, golpes) => { // ángulo del martillo: cae acelerando y rebota
   let a = .75; for (const h of golpes) { const d = t - h; if (d < 0) return d > -.22 ? a * (1 - Math.pow(1 + d / .22, 2)) : a; a = .75 * sale(d / .4); } return a;
 };
 ESCENAS.golpe = (p, at) => {
-  const h = [p - at("vidrio"), p - at("golpes")], d = Math.min(...h.map((x) => (p >= x ? p - x : 9)));
+  const h = [Math.max(.3, p - at("vidrio")), p - at("golpes")], d = Math.min(...h.map((x) => (p >= x ? p - x : 9)));
   const tiembla = d < .5 ? Math.sin(d * 75) * 13 * Math.exp(-d * 9) : 0;
   luz(CX - 60, CY, 620, "rgba(70,190,210,.5)");
   vidrio(430 + tiembla, 1010, 600, 800, { r: tiembla * .0009, barrido: (p - h[1] - .3) / .7 });
@@ -94,4 +94,16 @@ ESCENAS.borde = (p, at) => {
   });
   con({ x: 905 + 26 * z, y: 870, a: k * 2 }, () => { g.fillStyle = "#ffc93c"; g.beginPath(); g.moveTo(-60, 0); g.lineTo(10, -62); g.lineTo(10, -24); g.lineTo(110, -24); g.lineTo(110, 24); g.lineTo(10, 24); g.lineTo(10, 62); g.fill(); });
   sello("PUNTO DÉBIL", CX, 1470, "#ff5a4f", t, 84);
+};
+ESCENAS.vuelta = (p, at, dur) => { // los granitos vuelven a armar el vidrio y termina igual que el primer cuadro
+  const t = at("todos"), fin = dur - .5, T = Math.max(.6, fin - (p - t) - .35), x0 = 130, y0 = 610, w = 600, h = 800, N = 18, M = 24, a = w / N, b = h / M, suelo = 1500;
+  luz(CX - 60, CY, 620, "rgba(70,190,210,.5)");
+  const listo = cl((p - (fin - .35)) / .3);
+  if (listo < 1) for (let j = M - 1; j >= 0; j--) for (let i = 0; i < N; i++) {
+    const s = j * N + i, x = x0 + (i + .5) * a, y = y0 + (j + .5) * b, px = 430 + (azar(s + 500) + azar(s + 300) - 1) * 390, py = suelo - azar(s + 900) * 230 * Math.exp(-Math.pow((px - 430) / 190, 2));
+    const k0 = cl((t / T - .55 * (1 - j / M) - .12 * azar(s)) / .33), k = k0 * k0 * (3 - 2 * k0);
+    con({ a: 1 - listo }, () => trozo([[-a / 2, -b / 2], [a / 2, -b / 2], [a / 2, b / 2], [-a / 2, b / 2]], 0, 0, lerp(px, x, k) + Math.sin(k * Math.PI) * 120 * (azar(s + 5) - .5), lerp(py, y, k), (1 - k) * azar(s + 77) * 6, azar(s) > .5 ? "rgba(150,225,235,.7)" : "rgba(95,190,205,.7)", 2));
+  }
+  if (listo > 0) con({ a: listo }, () => vidrio(430, 1010, w, h)); luz(430, 1010, 520, "#fff", listo < 1 ? listo * .7 : .7 * (1 - cl((p - fin + .05) / .3)));
+  const m = sale((p - fin + .5) / .4); con({ x: 520 * (1 - m) }, () => martillo(.75));
 };
