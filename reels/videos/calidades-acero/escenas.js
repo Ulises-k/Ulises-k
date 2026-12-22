@@ -30,7 +30,7 @@ function barra(nom, val, max, y, color, k) { if (k <= 0) return; const L = 470; 
 ESCENAS.g201 = (p, at) => {
   ficha("201", "#ff8a4a", p, at); luz(800, 1050, 480, "rgba(255,110,40,.5)"); tubo(800, 1050, 250, 800, { oxido: cl((at("mancha") + .5) / 1.2) });
   const b = at("barato"); if (b > 0) for (let i = 0; i < 3; i++) con({ x: 215 + i * 115, y: 1000, s: pop((b - i * .06) / .3), a: i ? .25 : 1 }, () => { g.beginPath(); g.arc(0, 0, 48, 0, 7); g.fillStyle = grad(0, -48, 0, 48, "#ffe08a", "#c98a12"); g.fill(); texto("$", 0, 3, 62, "#6b4600", 900); });
-  barra("NÍQUEL", 4, 8, 1220, "#ff8a4a", (at("menos")) / .5); sello("SE MANCHA", 350, 1440, "#ff5a4f", at("mancha"), 80);
+  barra("NÍQUEL", 4, 8, 1220, "#ff8a4a", (at("poco")) / .5); sello("SE MANCHA", 350, 1440, "#ff5a4f", at("mancha"), 80);
 };
 ESCENAS.g304 = (p, at) => {
   ficha("304", "#5cc4ff", p, at); luz(800, 1050, 480, "rgba(80,180,255,.55)"); tubo(800, 1050, 250, 800, { barrido: (at("bueno")) / .7 });
@@ -60,10 +60,19 @@ ESCENAS.iman = (p, at) => {
 ESCENAS.papel = (p, at) => {
   const t = at("escrito"), k = pop((p + .05) / .4); luz(CX, 1020, 640, "rgba(150,90,255,.5)");
   con({ x: CX, y: 1040 + (1 - k) * 500, r: -.035 }, () => {
-    g.shadowColor = "rgba(0,0,0,.6)"; g.shadowBlur = 60; caja(-340, -430, 680, 860, 22, "#fbf7ec"); g.shadowBlur = 0; caja(-340, -430, 680, 130, [22, 22, 0, 0], "#17363a"); texto("COTIZACIÓN", 0, -362, 64, "#ffcf5a", 900);
+    g.shadowColor = "rgba(0,0,0,.6)"; g.shadowBlur = 60; caja(-340, -430, 680, 860, 22, "#fbf7ec"); g.shadowBlur = 0; caja(-340, -430, 680, 130, [22, 22, 0, 0], "#3a4658"); texto("COTIZACIÓN", 0, -362, 64, "#fff", 900);
     for (let i = 0; i < 3; i++) caja(-280, -240 + i * 56, [520, 440, 480][i], 20, 10, "#cfd3cf");
     texto("Material:", -280, -48, 46, "#5d6a6a", 800, "left"); texto("Acero AISI 304", -280, 82, 78, "#17363a", 900, "left"); for (let i = 0; i < 3; i++) caja(-280, 220 + i * 56, [500, 380, 260][i], 20, 10, "#cfd3cf");
     if (t > -.1) { g.strokeStyle = "#ff3b30"; g.lineWidth = 13; g.lineCap = "round"; g.beginPath(); g.ellipse(-5, 82, 322, 84, -.03, -2.4, -2.4 + 6.6 * sale((t + .1) / .5)); g.stroke(); } visto(250, 330, 56, t - .3);
   });
 };
-const gradasBase = ESCENAS.gradas; ESCENAS.gradas = (p, at) => { gradasBase(p * 1.25); sello("ACERO 304", 360, 760, "#ffc93c", at("304"), 92); };
+const gradasBase = ESCENAS.gradas; ESCENAS.gradas = (p, at) => { gradasBase(p * 1.25); sello("304", 330, 780, "#ffc93c", at("304"), 120); };
+ESCENAS.guardar = (p, at) => {
+  const t = at("guarda"), k = sale(t / .4); luz(CX, 1000, 680, "rgba(90,140,255,.5)");
+  ["201", "304", "316"].forEach((n, i) => con({ x: TX[i], y: 1000 - 60 * k, s: pop((p + .1 - i * .07) / .35) * (1 - .12 * k), a: 1 - .72 * k }, () => { tubo(0, 0, 190, 600, { oxido: i ? 0 : .8 }); etiqueta(n, 0, 390, ["#ff8a4a", "#5cc4ff", "#4fe3d0"][i], 1, 58); }));
+  if (t < 0) texto("?", CX, 575 - 14 * Math.sin(p * 6), 150 * pop(at("cual") / .3) + 1, "#ffc93c", 900);
+  con({ x: CX, y: 980, s: pop(t / .35) * (1 + .03 * Math.sin(Math.max(0, t) * 5)) }, () => { // marcador de guardar
+    const f = cl((t - .15) / .25); g.beginPath(); g.moveTo(-120, -170); g.lineTo(120, -170); g.lineTo(120, 180); g.lineTo(0, 80); g.lineTo(-120, 180); g.closePath(); g.lineJoin = "round";
+    g.shadowColor = "rgba(255,255,255,.5)"; g.shadowBlur = 40; g.fillStyle = `rgba(255,255,255,${.12 + .88 * f})`; g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 20; g.stroke();
+  }); onda(CX, 980, t - .15, "255,255,255", 480);
+};

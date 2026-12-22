@@ -20,7 +20,7 @@ El MP4 queda en `videos/<nombre>/salida/`. Requiere ffmpeg y Playwright con Chro
 - Fondo oscuro con un color distinto por escena.
 - Palabra actual en blanco, anteriores en gris, palabra clave con marco.
 - Números grandes, sellos y comparaciones.
-- Cierre: "Escríbeme MAULI por mensaje directo".
+- Cierre sutil: una pregunta y "guarda este video". Sin logo ni marca, salvo que se pida.
 
 `piezas.js` guarda lo que se repite (vidrio, gradas, cierre). En el guion, `decir` corrige la pronunciación y `tomas` cuántas voces prueba por frase.
 
