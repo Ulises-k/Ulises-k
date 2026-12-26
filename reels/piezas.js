@@ -10,10 +10,10 @@ function vidrio(x, y, w, h, o = {}) { // panel centrado con canto, reflejos y br
     g.restore();
   });
 }
-ESCENAS.gradas = (p) => {
+function dibujaGradas(pe, p) { // pe = tiempo de los escalones, p = tiempo del barandal
   const n = 6, dx = 150, dy = 92, x0 = 95, y0 = 1430, X = (i) => x0 + i * dx, Y = (i) => y0 - i * dy, alto = 330;
   luz(CX, CY, 700, "rgba(60,190,200,.45)");
-  for (let i = 0; i < n; i++) { const k = sale((p - i * .06) / .3), e = (1 - k) * 120; g.globalAlpha = k; g.fillStyle = grad(0, Y(i), 0, 1560, "#8d6e4f", "#2d2118"); g.fillRect(X(i), Y(i) + e, dx + 1, 1560 - Y(i)); caja(X(i) - 12, Y(i) + e - 20, dx + 16, 26, 6, "#d9b98f"); g.globalAlpha = 1; }
+  for (let i = 0; i < n; i++) { const k = sale((pe - i * .06) / .3), e = (1 - k) * 120; g.globalAlpha = k; g.fillStyle = grad(0, Y(i), 0, 1560, "#8d6e4f", "#2d2118"); g.fillRect(X(i), Y(i) + e, dx + 1, 1560 - Y(i)); caja(X(i) - 12, Y(i) + e - 20, dx + 16, 26, 6, "#d9b98f"); g.globalAlpha = 1; }
   const post = (i) => { const k = sale((p - .45 - i * .09) / .3), x = X(i) + dx / 2, y = Y(i) - 20; if (k <= 0) return; caja(x - 12, y - alto * k, 24, alto * k, 8, grad(x - 12, 0, x + 12, 0, "#6d7985", "#fff", "#7d8995")); caja(x - 28, y - 12, 56, 14, 5, "#c9d3dc"); };
   for (let i = 0; i < n - 1; i++) {
     const k = sale((p - .85 - i * .1) / .35); if (k <= 0) continue; const a = X(i) + dx / 2 + 22, b = a + dx - 44, m = -dy / dx, q = (x) => Y(i) - 20 + (x - X(i) - dx / 2) * m;
@@ -23,7 +23,8 @@ ESCENAS.gradas = (p) => {
   for (let i = 0; i < n; i++) post(i);
   const k = sale((p - 1.35) / .5), ax = X(0) + dx / 2 - 30, ay = Y(0) - 20 - alto + 18, L = (n - 1) * dx + 60;
   if (k > 0) { const bx = ax + L * k, by = ay - L * k * dy / dx; g.lineCap = "round"; for (const [c, w, o] of [["#59646f", 40, 0], ["#c3cdd6", 30, -2], ["#fff", 9, -8]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(ax, ay + o); g.lineTo(bx, by + o); g.stroke(); } if (k < 1) luz(bx, by, 150, "#fff"); const s = (p - 1.9) / .6; if (s > 0 && s < 1) luz(ax + L * s, ay - L * s * dy / dx, 130, "#fff"); }
-};
+}
+ESCENAS.gradas = (p) => dibujaGradas(p, p);
 ESCENAS.cierre = (p, at) => {
   const m = at("Mauli"), y = 850; luz(CX, y, 720, "rgba(224,165,38,.6)", .8 + .2 * Math.sin(p * 4));
   con({ x: CX, y: y + 8 * Math.sin(p * 2.4), s: pop((p + .05) / .4) }, () => { g.shadowColor = "rgba(0,0,0,.6)"; g.shadowBlur = 60; g.shadowOffsetY = 24; caja(-330, -240, 660, 480, 48, "#fbf7ec"); g.shadowColor = "transparent"; g.drawImage(IMG.logo, -275, -200, 550, 400); });

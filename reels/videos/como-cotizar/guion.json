@@ -1,0 +1,14 @@
+{
+  "titulo": "Cómo cotizar tu pasamanos",
+  "bucle": true,
+  "voz": "es_MX-ald-medium",
+  "velocidad": 1.25,
+  "escenas": [
+    {"id": "gancho", "color": "#17565c", "texto": "Cotizar tu pasamanos es más fácil de lo que crees.", "clave": ["fácil"], "sfx": [["subida", "pasamanos", 0], ["ding", "fácil", 0.2]]},
+    {"id": "escribes", "color": "#5a2a8f", "texto": "Primero, me escribes y me cuentas tu idea.", "clave": ["escribes"], "sfx": [["golpe", "inicio", 0], ["tic", "escribes", 0], ["tic", "cuentas", 0], ["ding", "idea", 0]]},
+    {"id": "acuerdo", "color": "#12609a", "texto": "Nos ponemos de acuerdo en el día y la hora.", "clave": ["día", "hora"], "sfx": [["golpe", "inicio", 0], ["tic", "día", 0], ["ding", "hora", 0]]},
+    {"id": "visita", "color": "#8a6414", "texto": "Voy a tu casa, veo el espacio y tomo medidas.", "clave": ["medidas"], "sfx": [["golpe", "inicio", 0], ["sello", "casa", 0], ["whoosh", "veo", 0], ["subida", "tomo", 0]]},
+    {"id": "cotiza", "color": "#1c6b3f", "texto": "Y te mando tu cotización por escrito.", "clave": ["cotización"], "sfx": [["golpe", "inicio", 0], ["whoosh", "mando", 0], ["sello", "escrito", 0]]},
+    {"id": "vuelta", "color": "#17565c", "texto": "¿Ya tienes tu idea? Escríbeme hoy mismo, porque...", "clave": ["Escríbeme"], "pausa": 0.03, "sfx": [["whoosh", "inicio", 0], ["tic", "Escríbeme", 0], ["whoosh", "hoy", 0]]}
+  ]
+}
