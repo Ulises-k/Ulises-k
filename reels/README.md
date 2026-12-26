@@ -23,6 +23,8 @@ El MP4 queda en `videos/<nombre>/salida/`. Requiere ffmpeg y Playwright con Chro
 - Cierre en bucle (`"bucle": true`): la última frase queda abierta y la completa la primera. El último dibujo es igual al primer cuadro.
 - Sin logo ni marca, salvo que se pida.
 
+`"escenas_de": "otro-video"` en el guion reutiliza los dibujos de otro video (ver `como-cotizar-10s`).
+
 `piezas.js` guarda lo que se repite (vidrio, gradas, cierre). En el guion, `decir` corrige la pronunciación y `tomas` cuántas voces prueba por frase.
 
 Efectos y música se sintetizan en `voz.py`. Fuente Figtree (OFL).

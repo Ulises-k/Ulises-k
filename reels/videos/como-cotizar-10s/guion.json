@@ -1,0 +1,15 @@
+{
+  "titulo": "Cómo cotizar tu pasamanos (10 segundos)",
+  "escenas_de": "como-cotizar",
+  "bucle": true,
+  "voz": "es_MX-ald-medium",
+  "velocidad": 1.30,
+  "escenas": [
+    {"id": "gancho", "color": "#17565c", "texto": "Cotizar tu pasamanos es fácil.", "clave": ["fácil"], "pausa": 0.12, "sfx": [["subida", "pasamanos", 0], ["ding", "fácil", 0.1]]},
+    {"id": "escribes", "color": "#5a2a8f", "texto": "Me escribes tu idea,", "clave": ["escribes"], "pausa": 0.12, "sfx": [["golpe", "inicio", 0], ["tic", "escribes", 0], ["ding", "idea", 0]]},
+    {"id": "acuerdo", "color": "#12609a", "texto": "acordamos el día,", "clave": ["día"], "pausa": 0.12, "sfx": [["golpe", "inicio", 0], ["tic", "día", 0]]},
+    {"id": "visita", "color": "#8a6414", "texto": "voy a tu casa a medir,", "clave": ["medir"], "pausa": 0.12, "sfx": [["golpe", "inicio", 0], ["subida", "casa", 0]]},
+    {"id": "cotiza", "color": "#1c6b3f", "texto": "y te mando tu cotización.", "clave": ["cotización"], "pausa": 0.2, "sfx": [["whoosh", "inicio", 0], ["sello", "cotización", 0.4]]},
+    {"id": "vuelta", "color": "#17565c", "texto": "Escríbeme hoy, porque...", "clave": ["Escríbeme"], "pausa": 0.03, "sfx": [["tic", "Escríbeme", 0], ["whoosh", "hoy", 0]]}
+  ]
+}
