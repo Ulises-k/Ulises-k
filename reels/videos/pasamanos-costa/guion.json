@@ -10,7 +10,7 @@
     {"id": "distancia", "color": "#8a6414", "texto": "te recomiendo mínimo 50 metros de distancia del mar.", "clave": ["50"], "sfx": [["subida", "mínimo", 0], ["golpe", "metros", 0], ["ding", "distancia", 0]]},
     {"id": "sal", "color": "#7a3a14", "texto": "¿Por qué? La brisa trae sal, y la sal mancha el acero.", "clave": ["sal", "mancha"], "sfx": [["aire", "brisa", 0], ["sello", "mancha", 0]]},
     {"id": "frecuencia", "color": "#8f1d1d", "texto": "Por eso, cerca del mar el mantenimiento es más frecuente.", "clave": ["mantenimiento", "frecuente"], "sfx": [["golpe", "inicio", 0], ["tic", "mantenimiento", 0], ["sello", "frecuente", 0]]},
-    {"id": "lavado", "color": "#12609a", "texto": "Lávalo seguido con agua dulce y jabón suave, y sécalo bien.", "clave": ["seguido"], "sfx": [["aire", "agua", 0], ["whoosh", "jabón", 0], ["ding", "bien", 0]]},
+    {"id": "lavado", "color": "#12609a", "texto": "Aplícale limpia acero con una franela, o lávalo con agua dulce.", "clave": ["franela,", "agua"], "sfx": [["aire", "limpia", 0], ["whoosh", "franela", 0], ["aire", "lávalo", 0], ["ding", "dulce", 0.2]]},
     {"id": "vuelta", "color": "#0f5f7a", "texto": "¿Vives cerca de la playa? Entonces recuerda:", "clave": ["playa"], "pausa": 0.03, "sfx": [["whoosh", "inicio", 0], ["aire", "entonces", 0]]}
   ]
 }
