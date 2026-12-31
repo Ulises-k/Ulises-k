@@ -65,7 +65,7 @@
     extraBase: 6, extraAnclas: 3, horasPoste: 1.33,
     tapon: 5.4, base: 2.1, cobertor: 1.15, anclasPoste: 1, tornillosPoste: 0.5,
     diaPersonal: 57, diaComida: 24, diaDiesel: 50, metrosDia: 6, hora: 1.78,
-    vidrioM: "", laminadoM: "", varillaM: "", consumiblesM: "",
+    vidrioM: 90, laminadoM: "", varillaM: "", consumiblesM: "",
   };
   const CAMPOS_COSTO = [
     ["Precios de venta por metro ($)", [
