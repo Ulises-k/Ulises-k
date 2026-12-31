@@ -19,7 +19,8 @@ App web para crear cotizaciones y generarlas en PDF. Funciona sin internet y sin
 
 ## Precios por zona y costo interno
 - Botones para agregar acero o vidrio, a nivel de piso o reforzado, con el precio de lista.
-- **Mi costo y ganancia** calcula tubos, refuerzo, vidrio, varillas y mano de obra. No sale en el PDF.
+- **Mi costo y ganancia** calcula tubos, piezas, refuerzo, vidrio, varillas, taller e instalación por día (mínimo 1). No sale en el PDF.
+- Cantidad = número de tramos: cada tramo suma 2 bases y 2 cobertores en los extremos.
 - Postes: 1 por metro si no se escribe otra cantidad. Los extras de base y anclas son estimados y se editan ahí.
 - El respaldo `.json` incluye los costos: no enviarlo a clientes.
 

@@ -63,7 +63,9 @@
     pVidrioPiso: 240, pVidrioRef: 255, pVidrioRefAlto: 260,
     tubo12: 38, tubo3: 65, postesTubo: 6, postesTuboAlto: 5, metrosTubo: 6,
     extraBase: 6, extraAnclas: 3, horasPoste: 1.33,
-    piezasPoste: "", vidrioM: "", laminadoM: "", varillaM: "", hora: "", instalacionM: "",
+    tapon: 5.4, base: 2.1, cobertor: 1.15, anclasPoste: 1, tornillosPoste: 0.5,
+    diaPersonal: 57, diaComida: 24, diaDiesel: 50, metrosDia: 6, hora: 1.78,
+    vidrioM: "", laminadoM: "", varillaM: "", consumiblesM: "",
   };
   const CAMPOS_COSTO = [
     ["Precios de venta por metro ($)", [
@@ -77,10 +79,19 @@
     ["Refuerzo por poste (estimado: cámbialo al cotizar)", [
       ["extraBase", "Extra base ($)"], ["extraAnclas", "Extra anclas ($)"],
     ]],
+    ["Piezas", [
+      ["tapon", "Tapón superior ($)"], ["base", "Base ($)"], ["cobertor", "Cobertor ($)"],
+      ["anclasPoste", "Anclas por poste ($)"], ["tornillosPoste", "Tornillos de tapón por poste ($)"],
+    ]],
+    ["Mano de obra e instalación", [
+      ["horasPoste", "Horas de taller por poste"], ["hora", "Hora de empleado ($)"],
+      ["diaPersonal", "Personal por día de instalación ($)"], ["diaComida", "Comida por día ($)"], ["diaDiesel", "Diésel por día ($)"],
+      ["metrosDia", "Metros que instalas por día"],
+    ]],
     ["Faltan por llenar", [
-      ["piezasPoste", "Base, tapa, anclas y consumibles por poste ($)"], ["varillaM", "Varillas por metro de pasamanos ($)"],
+      ["varillaM", "Varillas por metro de pasamanos ($)"],
       ["vidrioM", "Vidrio templado por metro ($)"], ["laminadoM", "Vidrio laminado por metro ($)"],
-      ["hora", "Hora de empleado ($)"], ["horasPoste", "Horas de taller por poste"], ["instalacionM", "Instalación por metro ($)"],
+      ["consumiblesM", "Gas, discos, thinner y limpieza por metro ($)"],
     ]],
   ];
 
@@ -211,17 +222,28 @@
     };
     const partes = {
       Tubo: (postes / porTubo) * val(t.reforzado ? "tubo3" : "tubo12", "tubo para postes") + (m / mTubo) * val("tubo12", "tubo 1.2 mm"),
-      "Piezas de postes": postes * val("piezasPoste", "base, tapa y anclas"),
+      // Cada tramo (cantidad) lleva además una base y un cobertor en cada extremo del pasamanos.
+      "Tapones, bases, cobertores y anclas":
+        postes * (val("tapon", "tapón") + val("anclasPoste", "anclas") + val("tornillosPoste", "tornillos"))
+        + (postes + 2 * (num(p.cantidad) || 1)) * (val("base", "base") + val("cobertor", "cobertor")),
     };
     if (t.reforzado) partes["Refuerzo de base y anclas"] = postes * (val("extraBase", "extra de base") + val("extraAnclas", "extra de anclas"));
     if (t.vidrio) partes.Vidrio = m * (t.reforzado ? val("laminadoM", "vidrio laminado") : val("vidrioM", "vidrio templado"));
     else partes.Varillas = m * val("varillaM", "varillas");
     partes["Mano de obra de taller"] = postes * val("horasPoste", "horas por poste") * val("hora", "hora de empleado");
-    partes["Instalación"] = m * val("instalacionM", "instalación");
+    partes["Gas, discos y limpieza"] = m * val("consumiblesM", "gas, discos y limpieza");
     return {
-      m, postes, auto, partes, falta, reforzado: t.reforzado, tubosPoste: postes / porTubo, tubosPasamanos: m / mTubo,
+      m, postes, auto, partes, falta: [...new Set(falta)], reforzado: t.reforzado, tubosPoste: postes / porTubo, tubosPasamanos: m / mTubo,
       total: Object.values(partes).reduce((a, b) => a + b, 0),
     };
+  }
+
+  // La instalación se paga por día para toda la obra: mínimo 1 día y luego por medios días.
+  function costoInstalacion(metros) {
+    const porDia = num(costos.metrosDia);
+    if (!(metros > 0) || !(porDia > 0)) return { dias: 0, total: 0 };
+    const dias = Math.max(1, Math.ceil((metros / porDia) * 2 - 1e-9) / 2);
+    return { dias, total: dias * (num(costos.diaPersonal) + num(costos.diaComida) + num(costos.diaDiesel)) };
   }
 
   function precioLista(tipo, alto) {
@@ -398,7 +420,7 @@
 
   function renderCostos() {
     const box = $("costosResumen");
-    let venta = 0, costo = 0, refuerzo = false, postes12 = 0, postes3 = 0, pasamanos = 0;
+    let venta = 0, costo = 0, refuerzo = false, postes12 = 0, postes3 = 0, pasamanos = 0, metros = 0;
     const falta = new Set(), sinCosto = [], partes = {};
     q.productos.forEach((p, i) => {
       const c = costoFila(p);
@@ -410,7 +432,14 @@
       Object.entries(c.partes).forEach(([k, v]) => { partes[k] = (partes[k] || 0) + v; });
       if (c.reforzado) { refuerzo = true; postes3 += c.tubosPoste; } else postes12 += c.tubosPoste;
       pasamanos += c.tubosPasamanos;
+      metros += c.m;
     });
+    if (metros > 0) {
+      const inst = costoInstalacion(metros);
+      costo += inst.total;
+      if (inst.dias) partes[`Instalación (${inst.dias} ${inst.dias === 1 ? "día" : "días"})`] = inst.total;
+      else falta.add("instalación");
+    }
     const linea = (a, b, cls) => `<div class="costo-linea ${cls || ""}"><span>${a}</span><b>${b}</b></div>`;
     const arriba = (n) => Math.ceil(n - 1e-9);
     let html = "";
