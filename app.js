@@ -6,6 +6,7 @@
   const KEY_DRAFT = "mauli_borrador_v1";
   const KEY_SAVED = "mauli_cotizaciones_v1";
   const KEY_COMPANY = "mauli_empresa_v1";
+  const KEY_COSTOS = "mauli_costos_v1";
 
   // ---------------------------------------------------------------- Defaults
   const DEFAULT_COMPANY = {
@@ -27,6 +28,61 @@
     "Los productos y materiales de la presente obra son propiedad de {empresa} mientras no están cancelados en su totalidad. En caso de incumplimiento de pago del saldo contra entrega, nos reservamos el derecho de desmontar y retirar nuestros productos.",
     "En la oferta no está considerado el pago de fianzas, seguros, ni gastos contractuales, en caso de ser requeridos, el precio está sujeto a modificación.",
   ].join("\n");
+
+  // ---------------------------------------------------------------- Tipos por zona y costo interno
+  // Nada de esto se dibuja en el documento del cliente (renderDoc), salvo el producto, su descripción y su precio.
+  const DESC_COMUN =
+    "Todo fabricado con material de acero inoxidable AISI 304\n" +
+    "Todas las uniones estarán soldadas con soldadura TIG para evitar quemaduras de piso, gradas e inmuebles.";
+  const DESC_REFORZADO = "Postes reforzados de 3 milímetros de espesor, con base de 12 x 12 centímetros y 4 anclajes por poste\n";
+  const TIPOS = {
+    acero_piso: {
+      boton: "Acero · nivel de piso", precio: "pAceroPiso", vidrio: false, reforzado: false,
+      producto: "Pasamanos acero inoxidable",
+      desc: "Instalación de pasamanos con tubo de 2 pulgadas y 4 varillas de acero inoxidable\n" + DESC_COMUN,
+    },
+    acero_ref: {
+      boton: "Acero · escalera", precio: "pAceroRef", precioAlto: "pAceroRefAlto", vidrio: false, reforzado: true,
+      producto: "Pasamanos acero inoxidable reforzado",
+      desc: "Instalación de pasamanos en escalera con tubo de 2 pulgadas y varillas de acero inoxidable\n" + DESC_REFORZADO + DESC_COMUN,
+    },
+    vidrio_piso: {
+      boton: "Vidrio · nivel de piso", precio: "pVidrioPiso", vidrio: true, reforzado: false,
+      producto: "Pasamanos vidrio templado",
+      desc: "Instalación de pasamanos con vidrio templado y tubo pasamanos de 2 pulgadas\n" + DESC_COMUN,
+    },
+    vidrio_ref: {
+      boton: "Vidrio laminado · balcón o escalera", precio: "pVidrioRef", precioAlto: "pVidrioRefAlto", vidrio: true, reforzado: true,
+      producto: "Pasamanos vidrio templado laminado reforzado",
+      desc: "Instalación de pasamanos en balcón o escalera con vidrio templado laminado y tubo pasamanos de 2 pulgadas\n" + DESC_REFORZADO + DESC_COMUN,
+    },
+  };
+
+  const DEFAULT_COSTOS = {
+    pAceroPiso: 150, pAceroRef: 165, pAceroRefAlto: 170,
+    pVidrioPiso: 240, pVidrioRef: 255, pVidrioRefAlto: 260,
+    tubo12: 38, tubo3: 65, postesTubo: 6, postesTuboAlto: 5, metrosTubo: 6,
+    extraBase: 6, extraAnclas: 3, horasPoste: 1.33,
+    piezasPoste: "", vidrioM: "", laminadoM: "", varillaM: "", hora: "", instalacionM: "",
+  };
+  const CAMPOS_COSTO = [
+    ["Precios de venta por metro ($)", [
+      ["pAceroPiso", "Acero, piso"], ["pAceroRef", "Acero, escalera"], ["pAceroRefAlto", "Acero, poste alto"],
+      ["pVidrioPiso", "Vidrio, piso"], ["pVidrioRef", "Vidrio, balcón"], ["pVidrioRefAlto", "Vidrio, poste alto"],
+    ]],
+    ["Tubo de 6 m", [
+      ["tubo12", "Tubo 1.2 mm ($)"], ["tubo3", "Tubo 3 mm ($)"], ["metrosTubo", "Metros de pasamanos por tubo"],
+      ["postesTubo", "Postes por tubo"], ["postesTuboAlto", "Postes altos por tubo"],
+    ]],
+    ["Refuerzo por poste (estimado: cámbialo al cotizar)", [
+      ["extraBase", "Extra base ($)"], ["extraAnclas", "Extra anclas ($)"],
+    ]],
+    ["Faltan por llenar", [
+      ["piezasPoste", "Base, tapa, anclas y consumibles por poste ($)"], ["varillaM", "Varillas por metro de pasamanos ($)"],
+      ["vidrioM", "Vidrio templado por metro ($)"], ["laminadoM", "Vidrio laminado por metro ($)"],
+      ["hora", "Hora de empleado ($)"], ["horasPoste", "Horas de taller por poste"], ["instalacionM", "Instalación por metro ($)"],
+    ]],
+  ];
 
   function today() {
     const d = new Date();
@@ -96,6 +152,7 @@
   }
 
   let company = Object.assign({}, DEFAULT_COMPANY, load(KEY_COMPANY, {}));
+  let costos = Object.assign({}, DEFAULT_COSTOS, load(KEY_COSTOS, {}));
   let q = Object.assign(newQuote(), load(KEY_DRAFT, {}));
 
   // ---------------------------------------------------------------- Helpers
@@ -132,6 +189,45 @@
     return cant * med * num(p.precio);
   }
   const grandTotal = () => q.productos.reduce((a, p) => a + rowTotal(p), 0);
+
+  // Costo interno de una fila. null = no tiene tipo asignado.
+  // El tubo se cobra por fracción (el sobrante vuelve a bodega); la lista de compra sí va en tubos completos.
+  function costoFila(p) {
+    const t = TIPOS[p.tipo];
+    if (!t) return null;
+    if (!/^metros/.test(p.unidad)) return { error: "usa la unidad metros" };
+    const m = (num(p.cantidad) || 1) * num(p.medida);
+    if (!(m > 0)) return { error: "faltan las medidas" };
+    const auto = Math.ceil(m - 1e-9);
+    const postes = num(p.postes) > 0 ? Math.ceil(num(p.postes)) : auto;
+    const porTubo = num(p.alto ? costos.postesTuboAlto : costos.postesTubo);
+    const mTubo = num(costos.metrosTubo);
+    if (!(porTubo > 0) || !(mTubo > 0)) return { error: "revisa los postes y metros por tubo" };
+
+    const falta = [];
+    const val = (k, nombre) => {
+      if (String(costos[k]).trim() === "") { falta.push(nombre); return 0; }
+      return num(costos[k]);
+    };
+    const partes = {
+      Tubo: (postes / porTubo) * val(t.reforzado ? "tubo3" : "tubo12", "tubo para postes") + (m / mTubo) * val("tubo12", "tubo 1.2 mm"),
+      "Piezas de postes": postes * val("piezasPoste", "base, tapa y anclas"),
+    };
+    if (t.reforzado) partes["Refuerzo de base y anclas"] = postes * (val("extraBase", "extra de base") + val("extraAnclas", "extra de anclas"));
+    if (t.vidrio) partes.Vidrio = m * (t.reforzado ? val("laminadoM", "vidrio laminado") : val("vidrioM", "vidrio templado"));
+    else partes.Varillas = m * val("varillaM", "varillas");
+    partes["Mano de obra de taller"] = postes * val("horasPoste", "horas por poste") * val("hora", "hora de empleado");
+    partes["Instalación"] = m * val("instalacionM", "instalación");
+    return {
+      m, postes, auto, partes, falta, reforzado: t.reforzado, tubosPoste: postes / porTubo, tubosPasamanos: m / mTubo,
+      total: Object.values(partes).reduce((a, b) => a + b, 0),
+    };
+  }
+
+  function precioLista(tipo, alto) {
+    const t = TIPOS[tipo];
+    return t ? costos[alto && t.precioAlto ? t.precioAlto : t.precio] : "";
+  }
 
   function singular(u) {
     const map = { metros: "metro", "metros²": "m²", "m²": "m²", "metros lineales": "metro lineal", unidades: "unidad", pies: "pie" };
@@ -285,6 +381,63 @@
     renderMateriales();
     renderProductos();
     renderImages();
+    renderCostosCampos();
+  }
+
+  // ---------------------------------------------------------------- Mi costo (interno)
+  function renderCostosCampos() {
+    const box = $("costosCampos");
+    box.innerHTML = CAMPOS_COSTO.map(([titulo, campos]) => `<h4>${titulo}</h4><div class="grid2">${campos.map(([k, n]) =>
+      `<label>${n}<input data-c="${k}" type="number" min="0" step="any" inputmode="decimal" value="${esc(costos[k])}" /></label>`).join("")}</div>`).join("");
+    box.querySelectorAll("[data-c]").forEach((inp) => inp.addEventListener("input", () => {
+      costos[inp.dataset.c] = inp.value;
+      store(KEY_COSTOS, costos);
+      renderCostos();
+    }));
+  }
+
+  function renderCostos() {
+    const box = $("costosResumen");
+    let venta = 0, costo = 0, refuerzo = false, postes12 = 0, postes3 = 0, pasamanos = 0;
+    const falta = new Set(), sinCosto = [], partes = {};
+    q.productos.forEach((p, i) => {
+      const c = costoFila(p);
+      const nombre = `Producto ${i + 1}`;
+      if (!c || c.error) { sinCosto.push(`${nombre}: ${c ? c.error : "elige el tipo"}`); return; }
+      venta += rowTotal(p);
+      costo += c.total;
+      c.falta.forEach((f) => falta.add(f));
+      Object.entries(c.partes).forEach(([k, v]) => { partes[k] = (partes[k] || 0) + v; });
+      if (c.reforzado) { refuerzo = true; postes3 += c.tubosPoste; } else postes12 += c.tubosPoste;
+      pasamanos += c.tubosPasamanos;
+    });
+    const linea = (a, b, cls) => `<div class="costo-linea ${cls || ""}"><span>${a}</span><b>${b}</b></div>`;
+    const arriba = (n) => Math.ceil(n - 1e-9);
+    let html = "";
+    if (Object.keys(partes).length) {
+      const queda = venta - costo;
+      const pct = venta > 0 && !falta.size ? ` (${Math.round((queda / venta) * 100)}%)` : "";
+      html += linea("Venta", money(venta));
+      html += Object.entries(partes).filter(([, v]) => v > 0).map(([k, v]) => linea(k, "− " + money(v))).join("");
+      html += linea(falta.size ? "Queda, sin contar lo que falta" : "Ganancia", money(queda) + pct, "fuerte" + (queda < 0 ? " mal" : ""));
+      html += `<p class="hint"><b>Comprar:</b> ${arriba(postes12) + arriba(pasamanos)} tubos de 1.2 mm`
+        + (postes3 > 0 ? ` y ${arriba(postes3)} de 3 mm` : "") + ".</p>";
+    }
+    if (falta.size) html += `<p class="aviso">Falta el costo de: ${[...falta].join(", ")}. Tu ganancia real es menor.</p>`;
+    if (sinCosto.length) html += `<p class="aviso">Sin calcular: ${sinCosto.join("; ")}.</p>`;
+    if (refuerzo) html += `<p class="aviso">Zona reforzada: confirma con el ingeniero la base, las anclas, la altura y los huecos antes de enviar.</p>`;
+    box.innerHTML = html;
+  }
+
+  function agregarTipo(tipo) {
+    const t = TIPOS[tipo];
+    const nuevo = { producto: t.producto, cantidad: 1, desc: t.desc, medida: "", unidad: "metros", precio: precioLista(tipo, false), tipo, alto: false, postes: "" };
+    // Si solo está el producto de ejemplo sin tocar, se reemplaza.
+    const ej = newQuote().productos[0], u = q.productos[0];
+    const intacto = q.productos.length === 1 && !u.tipo && Object.keys(ej).every((k) => String(ej[k]) === String(u[k]));
+    if (intacto) q.productos = [nuevo]; else q.productos.push(nuevo);
+    renderProductos(); changed();
+    toast("Agregado: escribe las medidas");
   }
 
   function renderMateriales() {
@@ -315,6 +468,8 @@
     q.productos.forEach((p, i) => {
       const el = document.createElement("div");
       el.className = "row-item";
+      const tipos = `<option value="">(sin calcular)</option>` + Object.entries(TIPOS).map(([k, t]) =>
+        `<option value="${k}" ${k === p.tipo ? "selected" : ""}>${t.boton}</option>`).join("");
       const opts = UNIDADES.map((u) => `<option ${u === p.unidad ? "selected" : ""}>${u}</option>`).join("");
       el.innerHTML = `
         <div class="row-head">Producto ${i + 1}
@@ -329,6 +484,14 @@
         </div>
         <label>Precio por ${esc(singular(p.unidad))} ($)
           <input data-k="precio" type="number" min="0" step="any" inputmode="decimal" value="${esc(p.precio)}" placeholder="345" /></label>
+        <div class="interno">
+          <small>🔒 Solo para ti, no sale en el PDF</small>
+          <div class="grid2">
+            <label>Tipo para mi costo <select data-k="tipo">${tipos}</select></label>
+            <label>Postes <input data-k="postes" type="number" min="0" step="1" inputmode="numeric" value="${esc(p.postes)}" placeholder="1 por metro" /></label>
+          </div>
+          <label class="check"><input type="checkbox" data-alto ${p.alto ? "checked" : ""} /> Poste de más de 99 cm</label>
+        </div>
         <div class="row-total">Valor total: <b data-total>${money(rowTotal(p))}</b></div>`;
       el.querySelectorAll("[data-k]").forEach((inp) => {
         const ev = inp.tagName === "SELECT" ? "change" : "input";
@@ -338,6 +501,13 @@
           if (inp.dataset.k === "unidad") renderProductos();
           changed();
         });
+      });
+      el.querySelector("[data-alto]").addEventListener("change", (e) => {
+        // Solo cambia el precio si sigue siendo el de la lista; uno puesto a mano se respeta.
+        const eraLista = p.tipo && num(p.precio) === num(precioLista(p.tipo, p.alto));
+        p.alto = e.target.checked;
+        if (eraLista) p.precio = precioLista(p.tipo, p.alto);
+        renderProductos(); changed();
       });
       el.querySelector("[data-del]").addEventListener("click", () => {
         q.productos.splice(i, 1); renderProductos(); changed();
@@ -454,6 +624,7 @@
       ${imgsHtml}`;
 
     $("totalForm").textContent = money(total);
+    renderCostos();
     fitPreview();
   }
 
@@ -548,7 +719,7 @@
   }
 
   function exportar() {
-    const data = { empresa: company, cotizaciones: savedList() };
+    const data = { empresa: company, costos, cotizaciones: savedList() };
     const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
     guardarArchivo(blob, "respaldo-cotizaciones-" + today() + ".json").catch(() => toast("No se pudo exportar"));
   }
@@ -559,6 +730,7 @@
       try {
         const data = JSON.parse(r.result);
         if (data.empresa) { company = Object.assign({}, DEFAULT_COMPANY, data.empresa); store(KEY_COMPANY, company); }
+        if (data.costos) { costos = Object.assign({}, DEFAULT_COSTOS, data.costos); store(KEY_COSTOS, costos); }
         if (Array.isArray(data.cotizaciones)) {
           const list = savedList();
           data.cotizaciones.forEach((c) => { if (!list.some((x) => x.id === c.id)) list.push(c); });
@@ -666,6 +838,14 @@
     $("addProducto").addEventListener("click", () => {
       q.productos.push({ producto: "", cantidad: 1, desc: "", medida: "", unidad: "metros", precio: "" });
       renderProductos(); changed();
+    });
+
+    const tb = $("tipoBotones");
+    Object.entries(TIPOS).forEach(([k, t]) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "btn small"; b.textContent = "+ " + t.boton;
+      b.addEventListener("click", () => agregarTipo(k));
+      tb.appendChild(b);
     });
 
     // Imagenes de referencia

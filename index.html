@@ -78,8 +78,20 @@
       <details class="card" open>
         <summary>Productos</summary>
         <div id="productos"></div>
-        <button type="button" class="btn small" id="addProducto">+ Agregar producto</button>
+        <p class="hint">Agregar con tu precio de lista:</p>
+        <div class="tipo-botones" id="tipoBotones"></div>
+        <button type="button" class="btn small ghost" id="addProducto">+ Producto en blanco</button>
         <div class="total-box">Total: <strong id="totalForm">$0</strong></div>
+      </details>
+
+      <details class="card interno-card">
+        <summary>🔒 Mi costo y ganancia (no sale en el PDF)</summary>
+        <div id="costosResumen"></div>
+        <details class="sub">
+          <summary>Mis precios y costos</summary>
+          <p class="hint">Se guardan en este dispositivo y en tu respaldo. No envíes el respaldo a clientes.</p>
+          <div id="costosCampos"></div>
+        </details>
       </details>
 
       <details class="card" open>

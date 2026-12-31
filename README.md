@@ -17,6 +17,12 @@ App web para crear cotizaciones y generarlas en PDF. Funciona sin internet y sin
 - Imágenes de referencia con pie de foto.
 - Datos de la empresa y logo (se guardan para siempre).
 
+## Precios por zona y costo interno
+- Botones para agregar acero o vidrio, a nivel de piso o reforzado, con el precio de lista.
+- **Mi costo y ganancia** calcula tubos, refuerzo, vidrio, varillas y mano de obra. No sale en el PDF.
+- Postes: 1 por metro si no se escribe otra cantidad. Los extras de base y anclas son estimados y se editan ahí.
+- El respaldo `.json` incluye los costos: no enviarlo a clientes.
+
 ## Guardado
 - Todo se guarda automáticamente en el navegador.
 - **Guardar** agrega la cotización a "Guardadas" (abrir, duplicar, borrar).

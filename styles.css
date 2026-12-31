@@ -94,6 +94,19 @@ textarea { resize: vertical; }
 .row-total { font-size: 13px; text-align: right; color: var(--teal); }
 .total-box { margin-top: 10px; text-align: right; font-size: 16px; color: var(--teal); }
 
+/* ---------- Precios por zona y costo interno ---------- */
+.tipo-botones { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.interno { background: #f3f6f6; border-radius: 8px; padding: 8px 10px 2px; margin-bottom: 8px; }
+.interno > small { display: block; margin-bottom: 6px; color: #566; }
+label.check { flex-direction: row; align-items: center; gap: 8px; }
+label.check input { width: 18px; height: 18px; }
+.costo-linea { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.costo-linea.fuerte { font-size: 16px; color: var(--teal); border-bottom: 0; padding: 8px 0; }
+.costo-linea.mal { color: #b3261e; }
+.aviso { font-size: 13px; background: #fff6df; border-radius: 8px; padding: 8px 10px; margin: 0 0 8px; }
+.sub > summary { cursor: pointer; font-weight: 600; font-size: 14px; color: var(--teal); padding: 6px 0; }
+.sub h4 { margin: 12px 0 6px; font-size: 13px; color: var(--teal); }
+
 .logo-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
 .logo-row img { height: 70px; max-width: 140px; object-fit: contain; border: 1px solid var(--line); border-radius: 8px; padding: 4px; background: #fff; }
 .logo-row div { display: flex; gap: 6px; flex-wrap: wrap; }

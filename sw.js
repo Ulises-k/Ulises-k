@@ -1,5 +1,5 @@
 // Service worker: guarda la app en el teléfono para que funcione sin internet.
-const CACHE = "cotizador-mauli-v1";
+const CACHE = "cotizador-mauli-v2";
 const FILES = [
   "./", "./index.html", "./styles.css", "./app.js", "./logo.js",
   "./vendor/html2pdf.bundle.min.js", "./manifest.webmanifest",
